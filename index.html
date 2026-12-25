@@ -1022,7 +1022,7 @@
         return buildFallbackCard(query, category);
       }
 
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
       const prompt = [
         'You are a silent research assistant. Return ONLY valid JSON with keys:',
         'title (string), verdict (string), bullets (array of 3 concise strings), expanded (string), sourceLabel (string), sourceUrl (string), queryTerm (string).',
@@ -1265,7 +1265,7 @@
           ];
           showToast('Generated local recap (no API key set).', 'info');
         } else {
-          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
           const bodyText = currentSession.transcript.map((l) => l.text).join('\n');
           const res = await fetchWithTimeout(endpoint, {
             method: 'POST',
