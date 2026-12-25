@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f5f7fb" />
+  <title>PocketHUD v6</title>
+  <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --bg-main: #f5f7fb;
+      --bg-surface: rgba(255, 255, 255, 0.9);
+      --bg-card: rgba(255, 255, 255, 0.96);
+      --border-color: rgba(15, 23, 42, 0.1);
+      --dot-color: rgba(15, 23, 42, 0.06);
+      --text-primary: #182030;
+      --text-secondary: #5c6b82;
+      --accent: #0ea5e9;
+      --accent-soft: rgba(14, 165, 233, 0.14);
+      --accent-border: rgba(14, 165, 233, 0.35);
+      --accent-ink: #ffffff;
+      --shadow-card: 0 10px 28px -14px rgba(15, 23, 42, 0.16);
+      --base-font: 14.5px;
+    }
+
+    body[data-theme="cloud"] {
+      --bg-main: #f5f7fb;
+      --bg-surface: rgba(255, 255, 255, 0.9);
+      --bg-card: rgba(255, 255, 255, 0.96);
+      --border-color: rgba(15, 23, 42, 0.1);
+      --dot-color: rgba(15, 23, 42, 0.06);
+      --text-primary: #182030;
+      --text-secondary: #5c6b82;
+      --shadow-card: 0 10px 28px -14px rgba(15, 23, 42, 0.16);
+    }
+
+    body[data-theme="cream"] {
+      --bg-main: #fbf7f0;
+      --bg-surface: rgba(255, 252, 246, 0.92);
+      --bg-card: rgba(255, 255, 252, 0.97);
+      --border-color: rgba(68, 56, 42, 0.12);
+      --dot-color: rgba(68, 56, 42, 0.06);
+      --text-primary: #26221d;
+      --text-secondary: #6e655a;
+      --shadow-card: 0 10px 28px -14px rgba(68, 56, 42, 0.14);
+    }
+
+    body[data-theme="berry"] {
+      --bg-main: #141824;
+      --bg-surface: rgba(26, 32, 48, 0.92);
+      --bg-card: rgba(32, 39, 58, 0.96);
+      --border-color: rgba(226, 232, 240, 0.12);
+      --dot-color: rgba(226, 232, 240, 0.06);
+      --text-primary: #f1f5f9;
+      --text-secondary: #9aa7bd;
+      --shadow-card: 0 12px 30px -14px rgba(0, 0, 0, 0.5);
+    }
+
+    body[data-accent="sky"] { --accent: #0ea5e9; --accent-soft: rgba(14, 165, 233, 0.14); --accent-border: rgba(14, 165, 233, 0.35); --accent-ink: #ffffff; }
+    body[data-accent="coral"] { --accent: #f43f5e; --accent-soft: rgba(244, 63, 94, 0.14); --accent-border: rgba(244, 63, 94, 0.35); --accent-ink: #ffffff; }
+    body[data-accent="mint"] { --accent: #10b981; --accent-soft: rgba(16, 185, 129, 0.15); --accent-border: rgba(16, 185, 129, 0.36); --accent-ink: #ffffff; }
+    body[data-accent="lavender"] { --accent: #8b5cf6; --accent-soft: rgba(139, 92, 246, 0.15); --accent-border: rgba(139, 92, 246, 0.36); --accent-ink: #ffffff; }
+
+    body[data-font="large"] { --base-font: 17px; }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { min-height: 100%; -webkit-text-size-adjust: 100%; }
+    button, input, select, textarea { touch-action: manipulation; }
+    button, [role="button"] { min-height: 36px; }
+    @supports (height: 100dvh) { body { min-height: 100dvh; } }
+    @media (max-width: 480px) { input, select, textarea { font-size: 16px !important; } }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-main);
+      background-image: radial-gradient(var(--dot-color) 1.25px, transparent 1.25px);
+      background-size: 20px 20px;
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: var(--base-font);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .hud-surface { background-color: var(--bg-surface); border-color: var(--border-color); backdrop-filter: blur(14px); }
+    .hud-card { background-color: var(--bg-card); border: 1px solid var(--border-color); box-shadow: var(--shadow-card); backdrop-filter: blur(12px); }
+    .hud-border { border-color: var(--border-color); }
+    .hud-text { color: var(--text-primary); }
+    .hud-muted { color: var(--text-secondary); }
+    .accent-bg { background-color: var(--accent); color: var(--accent-ink); }
+    .accent-soft { background-color: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+    .accent-text { color: var(--accent); }
+
+    .dex-lens {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.9), var(--accent) 58%, rgba(0, 0, 0, 0.22));
+      box-shadow: 0 0 0 3px var(--accent-soft);
+      transition: all 0.2s ease;
+    }
+    .dex-lens.is-hearing {
+      background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.95), #10b981 58%, #047857);
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.25);
+    }
+    .dex-lens.is-paused {
+      background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.85), #f59e0b 60%, #b45309);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22);
+    }
+    .dex-lens.is-off {
+      background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.65), #94a3b8 65%, #64748b);
+      box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.16);
+    }
+
+    .trigger-pill {
+      display: inline-block;
+      padding: 1px 7px;
+      margin: 0 2px;
+      border-radius: 999px;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+    }
+
+    .active-ring {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body data-theme="cloud" data-accent="sky" data-font="normal" class="min-h-screen flex flex-col overflow-x-hidden">
+
+  <div id="connectivityBanner" class="hidden px-3 py-2 text-center text-[11px] font-bold bg-amber-500/15 text-amber-700 border-b border-amber-500/30" role="status">Offline — saved content remains available; Gemini requests need internet.</div>
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 hud-surface border-b px-3.5 py-3">
+    <div class="max-w-2xl mx-auto space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="statusDot" class="dex-lens is-off shrink-0"></div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
+              <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.0.0</span>
+            </div>
+            <p id="statusText" class="text-[11px] font-medium hud-muted truncate">Microphone off.</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="muteBtn" type="button" class="hidden px-2.5 py-2 rounded-2xl hud-card text-xs font-semibold flex items-center gap-1.5 active:scale-95 transition">
+            <i id="muteIcon" class="fa-solid fa-pause"></i>
+            <span id="muteLabel">Pause</span>
+          </button>
+          <button id="wakeBadgeBtn" type="button" class="px-2.5 py-2 rounded-2xl hud-card text-xs font-semibold hud-muted active:scale-95 transition flex items-center gap-1">
+            <i class="fa-solid fa-sun"></i>
+            <span class="hidden sm:inline">Keep Awake</span>
+          </button>
+          <button id="openAskBtn" type="button" class="px-2.5 py-2 rounded-2xl hud-card accent-text text-xs font-semibold active:scale-95 transition flex items-center gap-1">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <span class="hidden sm:inline">Ask</span>
+          </button>
+          <button id="openSettingsBtn" type="button" class="px-2.5 py-2 rounded-2xl hud-card hud-text text-xs font-semibold active:scale-95 transition flex items-center gap-1">
+            <i class="fa-solid fa-gear"></i>
+            <span class="hidden sm:inline">Settings</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="toggleMicBtn" type="button" class="flex-1 py-2.5 px-4 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition active:scale-[0.98] accent-bg">
+          <i id="micBtnIcon" class="fa-solid fa-microphone"></i>
+          <span id="micBtnText">Start Listening</span>
+        </button>
+        <button id="check30sBtn" type="button" class="py-2.5 px-3.5 rounded-2xl hud-card text-xs font-bold flex items-center gap-1.5 active:scale-[0.98] transition accent-text shrink-0">
+          <i class="fa-solid fa-clock-rotate-left"></i>
+          <span>Check Last 30s</span>
+        </button>
+      </div>
+
+      <!-- Speech Status / Simulated Input Bar -->
+      <div class="hud-card rounded-2xl p-2.5 space-y-2">
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full accent-soft border shrink-0">Live</span>
+            <span id="transcriptTicker" class="hud-muted truncate">No speech captured.</span>
+          </div>
+          <span id="cooldownBadge" class="hidden text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border shrink-0"></span>
+        </div>
+        <div class="flex gap-1.5">
+          <input id="simSpeechInput" type="text" placeholder="Test speech line (e.g. Fact check: octopuses have three hearts)" class="flex-1 min-w-0 hud-surface border rounded-xl px-2.5 py-1.5 text-xs hud-text focus:outline-none" />
+          <button id="sendSimSpeechBtn" type="button" class="px-3 py-1.5 rounded-xl accent-bg text-xs font-bold active:scale-95 transition shrink-0">Send Line</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Status Banner -->
+  <div class="max-w-2xl w-full mx-auto px-3.5 pt-2">
+    <div id="toastBanner" class="hidden rounded-2xl px-3.5 py-2 text-xs font-medium flex items-center justify-between gap-2 border">
+      <span id="toastText"></span>
+      <button id="toastCloseBtn" type="button" class="opacity-70 hover:opacity-100"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+  </div>
+
+  <!-- Main Views -->
+  <main class="flex-1 w-full max-w-2xl mx-auto px-3.5 pt-3 pb-24">
+
+    <!-- LIVE TAB -->
+    <section id="tab-live" class="space-y-3">
+      <div id="splitTranscriptPanel" class="hidden hud-card rounded-3xl p-3.5">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-bold uppercase tracking-wide accent-text">Transcript</span>
+          <span id="splitCooldownBadge" class="hidden text-[10px] font-mono px-2 py-0.5 rounded-full accent-soft border"></span>
+        </div>
+        <div id="splitTranscriptFeed" class="max-h-40 overflow-y-auto space-y-1 text-xs hud-muted">
+          <p>No lines yet.</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" data-chip="Fact check: is that true that octopuses have three hearts" class="chip-btn px-3 py-1.5 rounded-2xl hud-card text-xs font-semibold active:scale-95 transition">Fact check</button>
+        <button type="button" data-chip="TLDR: explain how solid-state batteries work" class="chip-btn px-3 py-1.5 rounded-2xl hud-card text-xs font-semibold active:scale-95 transition">TLDR</button>
+        <button type="button" data-chip="Pull up: what does a superconducting maglev train look like" class="chip-btn px-3 py-1.5 rounded-2xl hud-card text-xs font-semibold active:scale-95 transition">Visual</button>
+        <button type="button" data-chip="Difference between WebGPU and Vulkan" class="chip-btn px-3 py-1.5 rounded-2xl hud-card text-xs font-semibold active:scale-95 transition">Compare</button>
+      </div>
+
+      <div id="emptyState" class="py-10 text-center hud-card rounded-3xl px-4">
+        <p id="emptyStateText" class="text-sm font-semibold hud-muted">No cards yet.</p>
+      </div>
+
+      <div id="cardFeed" class="space-y-3"></div>
+    </section>
+
+    <!-- NOTES TAB -->
+    <section id="tab-transcript" class="hidden space-y-3">
+      <div class="hud-card rounded-3xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold hud-text">Notes & Transcript</h2>
+            <p id="sessionMeta" class="text-xs hud-muted">0 lines • 0 cards</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="copyTranscriptBtn" type="button" class="px-3 py-1.5 rounded-xl hud-surface border text-xs font-semibold active:scale-95 transition">Copy</button>
+            <button id="exportTranscriptBtn" type="button" class="px-3 py-1.5 rounded-xl hud-surface border text-xs font-semibold active:scale-95 transition">Export .txt</button>
+          </div>
+        </div>
+
+        <button id="recapBtn" type="button" class="w-full py-2.5 px-4 rounded-2xl accent-bg font-bold text-xs active:scale-[0.98] transition">
+          Generate Show Notes
+        </button>
+
+        <div id="showNotesBox" class="hidden p-3.5 rounded-2xl hud-surface border space-y-1.5 text-xs"></div>
+
+        <div id="fullTranscriptList" class="space-y-1.5 max-h-[50vh] overflow-y-auto pr-1 text-xs">
+          <p class="hud-muted text-center py-6">No transcript lines.</p>
+        </div>
+
+        <div class="pt-2 border-t hud-border flex gap-2">
+          <button id="saveHistoryBtn" type="button" class="flex-1 py-2 rounded-2xl hud-surface border text-xs font-bold accent-text active:scale-95 transition">Save Session</button>
+          <button id="newSessionBtn" type="button" class="flex-1 py-2 rounded-2xl hud-surface border text-xs font-bold text-rose-500 active:scale-95 transition">New Session</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LISTS TAB -->
+    <section id="tab-lists" class="hidden space-y-3">
+      <div class="hud-card rounded-3xl p-4">
+        <div class="flex gap-1.5">
+          <select id="newListCategory" class="hud-surface border rounded-xl px-2.5 py-2 text-xs font-semibold hud-text">
+            <option value="media">Media</option>
+            <option value="places">Places</option>
+            <option value="todos">To-Dos</option>
+          </select>
+          <input id="newListInput" type="text" placeholder="Add item..." class="flex-1 min-w-0 hud-surface border rounded-xl px-3 py-2 text-xs hud-text focus:outline-none" />
+          <button id="addListItemBtn" type="button" class="px-3.5 py-2 rounded-xl accent-bg font-bold text-xs active:scale-95 transition">Add</button>
+        </div>
+      </div>
+
+      <div class="hud-card rounded-3xl p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-extrabold hud-text">Media</h3>
+          <button type="button" data-clear-list="media" class="clear-list-btn text-[11px] font-semibold hud-muted hover:text-rose-500">Clear</button>
+        </div>
+        <ul id="list-media" class="space-y-1.5 text-xs"></ul>
+      </div>
+
+      <div class="hud-card rounded-3xl p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-extrabold hud-text">Places</h3>
+          <button type="button" data-clear-list="places" class="clear-list-btn text-[11px] font-semibold hud-muted hover:text-rose-500">Clear</button>
+        </div>
+        <ul id="list-places" class="space-y-1.5 text-xs"></ul>
+      </div>
+
+      <div class="hud-card rounded-3xl p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-extrabold hud-text">To-Dos</h3>
+          <button type="button" data-clear-list="todos" class="clear-list-btn text-[11px] font-semibold hud-muted hover:text-rose-500">Clear</button>
+        </div>
+        <ul id="list-todos" class="space-y-1.5 text-xs"></ul>
+      </div>
+    </section>
+
+    <!-- HISTORY TAB -->
+    <section id="tab-history" class="hidden space-y-3">
+      <div class="hud-card rounded-3xl p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold hud-text">History</h2>
+          <span id="historyCount" class="text-xs hud-muted">0 saved</span>
+        </div>
+        <input id="historySearch" type="text" placeholder="Search saved sessions..." class="w-full hud-surface border rounded-xl px-3 py-2 text-xs hud-text focus:outline-none" />
+      </div>
+      <div id="historyList" class="space-y-2.5"></div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 hud-surface border-t px-2.5 py-2">
+    <div class="max-w-2xl mx-auto grid grid-cols-4 gap-1.5">
+      <button type="button" data-tab="live" id="nav-live" class="nav-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-[11px] font-bold accent-text accent-soft border">
+        <i class="fa-solid fa-layer-group text-sm"></i>
+        <span>Live</span>
+      </button>
+      <button type="button" data-tab="transcript" id="nav-transcript" class="nav-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-[11px] font-semibold hud-muted border border-transparent">
+        <i class="fa-solid fa-file-lines text-sm"></i>
+        <span>Notes</span>
+      </button>
+      <button type="button" data-tab="lists" id="nav-lists" class="nav-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-[11px] font-semibold hud-muted border border-transparent">
+        <i class="fa-solid fa-list-check text-sm"></i>
+        <span>Lists</span>
+      </button>
+      <button type="button" data-tab="history" id="nav-history" class="nav-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-[11px] font-semibold hud-muted border border-transparent">
+        <i class="fa-solid fa-clock-rotate-left text-sm"></i>
+        <span>History</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Ask Modal -->
+  <div id="manualModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+    <div class="w-full max-w-md hud-card rounded-3xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold hud-text">Ask</h3>
+        <button id="closeManualBtn" type="button" class="hud-muted p-1"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <textarea id="manualInput" rows="3" placeholder="Enter a claim, question, or comparison..." class="w-full hud-surface border rounded-2xl p-3 text-xs hud-text focus:outline-none resize-none"></textarea>
+      <div class="flex gap-2">
+        <button id="cancelManualBtn" type="button" class="flex-1 py-2.5 rounded-2xl hud-surface border text-xs font-semibold hud-muted">Cancel</button>
+        <button id="submitManualBtn" type="button" class="flex-1 py-2.5 rounded-2xl accent-bg text-xs font-bold">Look Up</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-sm">
+    <div class="w-full max-w-md max-h-[88vh] overflow-y-auto hud-card rounded-3xl p-4 space-y-4">
+      <div class="flex items-center justify-between sticky top-0 hud-surface pb-2 border-b hud-border z-10">
+        <h3 class="text-sm font-extrabold hud-text">Settings</h3>
+        <button id="closeSettingsBtn" type="button" class="hud-muted p-1"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="hud-surface border rounded-2xl p-3 space-y-1.5 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-bold hud-text">Gemini API Key</span>
+          <span id="apiKeyStatus" class="text-[11px] font-semibold hud-muted">Fallback mode</span>
+        </div>
+        <div class="flex gap-1.5">
+          <input id="geminiApiKeyInput" type="password" placeholder="AIza..." class="flex-1 min-w-0 hud-card rounded-xl px-2.5 py-1.5 text-xs font-mono hud-text focus:outline-none" />
+          <button id="saveApiKeyBtn" type="button" class="px-3 py-1.5 rounded-xl accent-bg font-bold text-[11px]">Save</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="text-xs font-bold hud-muted mb-2">Theme</div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-theme-val="cloud" class="theme-swatch p-2.5 rounded-2xl border text-xs font-bold bg-[#f5f7fb] text-slate-800">Cloud Dex</button>
+          <button type="button" data-theme-val="cream" class="theme-swatch p-2.5 rounded-2xl border text-xs font-bold bg-[#fbf7f0] text-stone-800">Matcha Cream</button>
+          <button type="button" data-theme-val="berry" class="theme-swatch p-2.5 rounded-2xl border text-xs font-bold bg-[#1a2030] text-slate-100">Night Berry</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="text-xs font-bold hud-muted mb-2">Accent</div>
+        <div class="flex items-center gap-3">
+          <button type="button" data-accent-val="sky" class="accent-swatch w-8 h-8 rounded-full bg-sky-500 active:scale-95 transition" title="Sky"></button>
+          <button type="button" data-accent-val="coral" class="accent-swatch w-8 h-8 rounded-full bg-rose-500 active:scale-95 transition" title="Coral"></button>
+          <button type="button" data-accent-val="mint" class="accent-swatch w-8 h-8 rounded-full bg-emerald-500 active:scale-95 transition" title="Mint"></button>
+          <button type="button" data-accent-val="lavender" class="accent-swatch w-8 h-8 rounded-full bg-violet-500 active:scale-95 transition" title="Lavender"></button>
+        </div>
+      </div>
+
+      <div>
+        <div class="text-xs font-bold hud-muted mb-2">Layout</div>
+        <div class="space-y-1.5">
+          <button type="button" data-layout-val="compact" class="layout-opt w-full text-left p-2.5 rounded-2xl hud-surface border text-xs">
+            <div class="font-bold hud-text">Compact Ticker</div>
+            <div class="text-[11px] hud-muted">Dense bullet cards for quick scanning.</div>
+          </button>
+          <button type="button" data-layout-val="visual" class="layout-opt w-full text-left p-2.5 rounded-2xl hud-surface border text-xs">
+            <div class="font-bold hud-text">Visual Producer</div>
+            <div class="text-[11px] hud-muted">Prominent media banner and action links above bullets.</div>
+          </button>
+          <button type="button" data-layout-val="split" class="layout-opt w-full text-left p-2.5 rounded-2xl hud-surface border text-xs">
+            <div class="font-bold hud-text">Split Dashboard</div>
+            <div class="text-[11px] hud-muted">Pinned transcript feed above cards.</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="hud-surface border rounded-2xl p-3 space-y-2.5 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold hud-text">Font Size</span>
+          <div class="flex gap-1">
+            <button type="button" data-font-val="normal" class="font-opt px-2.5 py-1 rounded-xl border hud-card font-semibold">Normal</button>
+            <button type="button" data-font-val="large" class="font-opt px-2.5 py-1 rounded-xl border hud-card font-semibold">Large</button>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-semibold hud-text">Cooldown</span>
+            <span id="cooldownValLabel" class="font-mono font-semibold accent-text">6s</span>
+          </div>
+          <input type="range" id="cooldownSlider" min="3" max="20" value="6" class="w-full" />
+        </div>
+        <label class="flex items-center justify-between cursor-pointer">
+          <span class="font-semibold hud-text">Vibration</span>
+          <input type="checkbox" id="hapticToggle" class="w-4 h-4" />
+        </label>
+        <label class="flex items-center justify-between cursor-pointer">
+          <span class="font-semibold hud-text">Keep Screen Awake</span>
+          <input type="checkbox" id="wakeToggle" class="w-4 h-4" />
+        </label>
+      </div>
+
+      <div class="hud-surface border rounded-2xl p-3 space-y-2 text-xs">
+        <div class="font-bold hud-text">Custom Triggers</div>
+        <div class="flex gap-1.5">
+          <select id="customTrigCat" class="hud-card rounded-xl px-2 py-1.5 text-[11px] font-semibold hud-text">
+            <option value="verify">Fact Check</option>
+            <option value="explain">TLDR</option>
+            <option value="visual">Visual</option>
+            <option value="lookup">Compare</option>
+          </select>
+          <input id="customTrigInput" type="text" placeholder="Phrase..." class="flex-1 min-w-0 hud-card rounded-xl px-2.5 py-1.5 text-[11px] hud-text focus:outline-none" />
+          <button id="addCustomTrigBtn" type="button" class="px-3 py-1.5 rounded-xl accent-bg font-bold text-[11px]">Add</button>
+        </div>
+        <div id="customTrigList" class="flex flex-wrap gap-1"></div>
+      </div>
+
+      <section class="hud-surface border rounded-2xl p-3 space-y-2 text-xs">
+        <div class="font-bold hud-text">Backup & Restore</div>
+        <p class="hud-muted">Export a copy before changing devices or clearing browser data. API keys are never included in backups.</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="exportJsonBtn" type="button" class="rounded-xl border hud-card px-3 py-2 font-bold">Export JSON</button>
+          <button id="exportMarkdownBtn" type="button" class="rounded-xl border hud-card px-3 py-2 font-bold">Export Markdown</button>
+        </div>
+        <label class="block rounded-xl border hud-card px-3 py-2 font-bold text-center cursor-pointer">Import JSON backup
+          <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+        <div id="storageStatus" class="text-[11px] hud-muted">Local storage + IndexedDB recovery mirror initializing…</div>
+      </section>
+
+      <section class="hud-surface border rounded-2xl p-3 space-y-2 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold hud-text">Diagnostics</span>
+          <button id="runDiagnosticsBtn" type="button" class="rounded-xl accent-bg px-3 py-1.5 font-bold">Run checks</button>
+        </div>
+        <pre id="diagnosticsOutput" class="whitespace-pre-wrap break-words text-[11px] hud-muted">Checks device support, storage, network, microphone and app update status.</pre>
+      </section>
+
+      <div class="flex gap-2">
+        <button id="clearAllDataBtn" type="button" class="px-3.5 py-2.5 rounded-2xl hud-surface border text-xs font-bold text-rose-500">Clear Data</button>
+        <button id="doneSettingsBtn" type="button" class="flex-1 py-2.5 rounded-2xl accent-bg text-xs font-bold">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEYS = {
+      settings: 'pockethud_v5_settings',
+      history: 'pockethud_v5_history',
+      lists: 'pockethud_v5_lists',
+      session: 'pockethud_v5_session',
+    };
+
+    const DEFAULT_TRIGGERS = {
+      verify: ['fact check', 'double check that', 'is that true', 'call bs on that', 'no way that'],
+      explain: ['tldr', 'long story short', 'what even is', 'what is that again', 'how does that work', 'i wonder'],
+      visual: ['pull up', 'pull that up', 'show me', 'what does', 'where is that', 'that clip where'],
+      lookup: ['difference between', 'versus', 'compare', "i'm blanking on", 'when did'],
+    };
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    const DB_NAME = 'pockethud_v6_recovery';
+    const DB_STORE = 'snapshots';
+    let dbPromise;
+    function openRecoveryDB() {
+      if (!('indexedDB' in window)) return Promise.reject(new Error('IndexedDB unavailable'));
+      if (!dbPromise) dbPromise = new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(DB_STORE)) req.result.createObjectStore(DB_STORE); };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error('Could not open IndexedDB'));
+      });
+      return dbPromise;
+    }
+    async function mirrorToIndexedDB(key, value) {
+      const db = await openRecoveryDB();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).put(value, key);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+    async function readIndexedDB(key) {
+      const db = await openRecoveryDB();
+      return new Promise((resolve, reject) => {
+        const req = db.transaction(DB_STORE, 'readonly').objectStore(DB_STORE).get(key);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    function saveJSON(key, val) {
+      try {
+        const serialized = JSON.stringify(val);
+        localStorage.setItem(key, serialized);
+        mirrorToIndexedDB(key, val).catch((err) => console.warn('PocketHUD recovery mirror:', err));
+      } catch (err) {
+        showToast('Could not save locally: ' + (err.message || 'storage quota reached'), 'error');
+      }
+    }
+
+    let settings = loadJSON(STORAGE_KEYS.settings, {
+      theme: 'cloud',
+      accent: 'sky',
+      layout: 'compact',
+      fontSize: 'normal',
+      cooldown: 6,
+      haptic: true,
+      wakeLock: false,
+      apiKey: '',
+      customTriggers: [],
+    });
+
+    let listsData = loadJSON(STORAGE_KEYS.lists, { media: [], places: [], todos: [] });
+    let historyData = loadJSON(STORAGE_KEYS.history, []);
+    let currentSession = loadJSON(STORAGE_KEYS.session, null) || createEmptySession();
+
+    let isListening = false;
+    let isMuted = false;
+    let recognition = null;
+    let restartWatchdog = null;
+    let wakeLockSentinel = null;
+    let lastTriggerAt = 0;
+    let cooldownInterval = null;
+    let toastTimer = null;
+
+    async function initializeRecoveryStorage() {
+      const keys = Object.values(STORAGE_KEYS);
+      for (const key of keys) {
+        if (localStorage.getItem(key) !== null) {
+          try { await mirrorToIndexedDB(key, JSON.parse(localStorage.getItem(key))); } catch (e) { console.warn(e); }
+        } else {
+          try {
+            const recovered = await readIndexedDB(key);
+            if (recovered !== undefined) localStorage.setItem(key, JSON.stringify(recovered));
+          } catch (e) { console.warn(e); }
+        }
+      }
+      // Refresh in-memory data if localStorage was empty and a recovery copy existed.
+      settings = loadJSON(STORAGE_KEYS.settings, settings);
+      listsData = loadJSON(STORAGE_KEYS.lists, listsData);
+      historyData = loadJSON(STORAGE_KEYS.history, historyData);
+      currentSession = loadJSON(STORAGE_KEYS.session, currentSession);
+      applySettingsUI();
+      const el = document.getElementById('storageStatus');
+      if (el) el.textContent = 'Storage active: browser storage with an IndexedDB recovery mirror. Keep regular exported backups too.';
+      renderLists(); renderHistory(); renderCards(); renderSplitTranscript(); renderTranscriptTab();
+    }
+
+    function createEmptySession() {
+      const now = new Date();
+      return {
+        id: 'sess_' + Date.now(),
+        dateStr: now.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+        transcript: [],
+        cards: [],
+        recap: null,
+      };
+    }
+
+    function persistSession() {
+      saveJSON(STORAGE_KEYS.session, currentSession);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg, tone = 'info') {
+      const banner = document.getElementById('toastBanner');
+      const text = document.getElementById('toastText');
+      text.textContent = msg;
+      banner.className = 'rounded-2xl px-3.5 py-2 text-xs font-medium flex items-center justify-between gap-2 border ' + (
+        tone === 'error'
+          ? 'bg-rose-500/15 border-rose-500/40 text-rose-500'
+          : tone === 'success'
+            ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600'
+            : 'hud-card accent-text'
+      );
+      banner.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => banner.classList.add('hidden'), 6000);
+    }
+
+    function buzz(pattern = [25]) {
+      if (settings.haptic && navigator.vibrate) {
+        try { navigator.vibrate(pattern); } catch {}
+      }
+    }
+
+    function setStatus(state, label) {
+      const dot = document.getElementById('statusDot');
+      const txt = document.getElementById('statusText');
+      txt.textContent = label;
+      dot.className = 'dex-lens shrink-0 ' + (
+        state === 'hearing' ? 'is-hearing' :
+        state === 'listening' || state === 'amber' ? 'is-paused' : 'is-off'
+      );
+    }
+
+    function applySettingsUI() {
+      document.body.setAttribute('data-theme', settings.theme);
+      document.body.setAttribute('data-accent', settings.accent);
+      document.body.setAttribute('data-font', settings.fontSize);
+
+      document.querySelectorAll('.theme-swatch').forEach((el) => {
+        el.classList.toggle('active-ring', el.dataset.themeVal === settings.theme);
+      });
+      document.querySelectorAll('.layout-opt').forEach((el) => {
+        el.classList.toggle('active-ring', el.dataset.layoutVal === settings.layout);
+      });
+      document.querySelectorAll('.font-opt').forEach((el) => {
+        el.classList.toggle('active-ring', el.dataset.fontVal === settings.fontSize);
+      });
+
+      document.getElementById('cooldownSlider').value = settings.cooldown;
+      document.getElementById('cooldownValLabel').textContent = settings.cooldown + 's';
+      document.getElementById('hapticToggle').checked = Boolean(settings.haptic);
+      document.getElementById('wakeToggle').checked = Boolean(settings.wakeLock);
+      document.getElementById('geminiApiKeyInput').value = settings.apiKey || '';
+
+      const keyStatus = document.getElementById('apiKeyStatus');
+      keyStatus.textContent = settings.apiKey ? 'Gemini live' : 'Fallback mode';
+      keyStatus.className = 'text-[11px] font-semibold ' + (settings.apiKey ? 'text-emerald-500' : 'hud-muted');
+
+      const wakeBtn = document.getElementById('wakeBadgeBtn');
+      wakeBtn.classList.toggle('accent-text', Boolean(settings.wakeLock));
+
+      document.getElementById('splitTranscriptPanel').classList.toggle('hidden', settings.layout !== 'split');
+      renderCustomTriggers();
+      renderCards();
+      renderSplitTranscript();
+    }
+
+    function saveSettings() {
+      saveJSON(STORAGE_KEYS.settings, settings);
+      applySettingsUI();
+    }
+
+    function switchTab(tab) {
+      ['live', 'transcript', 'lists', 'history'].forEach((t) => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('nav-' + t);
+        const active = t === tab;
+        btn.className = 'nav-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-[11px] border transition ' + (
+          active ? 'font-bold accent-text accent-soft' : 'font-semibold hud-muted border-transparent'
+        );
+      });
+      if (tab === 'transcript') renderTranscriptTab();
+      if (tab === 'lists') renderLists();
+      if (tab === 'history') renderHistory();
+    }
+
+    // Speech Recognition Setup
+    function initSpeech() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        setStatus('off', 'Speech API unavailable; use text input.');
+        return null;
+      }
+      const rec = new SR();
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.lang = 'en-US';
+
+      rec.onstart = () => {
+        setStatus('listening', 'Listening.');
+        showToast('Microphone active.', 'success');
+      };
+
+      rec.onresult = (event) => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript.trim();
+          if (event.results[i].isFinal) {
+            ingestTranscriptLine(transcript);
+          } else {
+            interim += transcript + ' ';
+          }
+        }
+        if (interim.trim()) {
+          setStatus('hearing', 'Speech detected.');
+          document.getElementById('transcriptTicker').textContent = interim.trim();
+        }
+      };
+
+      rec.onerror = (e) => {
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+          isListening = false;
+          updateMicUI();
+          setStatus('off', 'Microphone permission denied.');
+          showToast('Microphone permission denied. Use Send Line or Ask.', 'error');
+        } else if (e.error !== 'no-speech') {
+          setStatus('amber', 'Speech error: ' + e.error);
+        }
+      };
+
+      rec.onend = () => {
+        if (isListening && !isMuted) {
+          if (restartWatchdog) clearTimeout(restartWatchdog);
+          restartWatchdog = setTimeout(() => {
+            try { if (isListening && !isMuted && recognition) recognition.start(); } catch {}
+          }, 350);
+        } else if (!isListening) {
+          setStatus('off', 'Microphone off.');
+        }
+      };
+
+      return rec;
+    }
+
+    function updateMicUI() {
+      const btn = document.getElementById('toggleMicBtn');
+      const icon = document.getElementById('micBtnIcon');
+      const text = document.getElementById('micBtnText');
+      const muteBtn = document.getElementById('muteBtn');
+      if (isListening) {
+        btn.className = 'flex-1 py-2.5 px-4 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition active:scale-[0.98] bg-rose-500 text-white';
+        icon.className = 'fa-solid fa-stop';
+        text.textContent = 'Stop Listening';
+        muteBtn.classList.remove('hidden');
+      } else {
+        btn.className = 'flex-1 py-2.5 px-4 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition active:scale-[0.98] accent-bg';
+        icon.className = 'fa-solid fa-microphone';
+        text.textContent = 'Start Listening';
+        muteBtn.classList.add('hidden');
+        isMuted = false;
+      }
+    }
+
+    async function toggleListening() {
+      if (isListening) {
+        isListening = false;
+        isMuted = false;
+        if (restartWatchdog) clearTimeout(restartWatchdog);
+        if (recognition) {
+          try { recognition.stop(); } catch {}
+        }
+        updateMicUI();
+        setStatus('off', 'Microphone off.');
+        showToast('Listening stopped.');
+        return;
+      }
+
+      if (!recognition) recognition = initSpeech();
+      if (!recognition) {
+        showToast('Web Speech API is not supported here. Use Send Line.', 'error');
+        return;
+      }
+
+      isListening = true;
+      isMuted = false;
+      updateMicUI();
+      try {
+        recognition.start();
+      } catch {
+        isListening = false;
+        updateMicUI();
+        setStatus('off', 'Could not start microphone.');
+        showToast('Microphone unavailable in this context. Use Send Line.', 'error');
+      }
+      if (settings.wakeLock) await applyWakeLock(true);
+    }
+
+    function toggleMute() {
+      if (!isListening) return;
+      isMuted = !isMuted;
+      const icon = document.getElementById('muteIcon');
+      const label = document.getElementById('muteLabel');
+      if (isMuted) {
+        if (restartWatchdog) clearTimeout(restartWatchdog);
+        try { recognition && recognition.stop(); } catch {}
+        icon.className = 'fa-solid fa-play text-emerald-500';
+        label.textContent = 'Resume';
+        setStatus('amber', 'Listening paused.');
+        showToast('Listening paused.');
+      } else {
+        try { recognition && recognition.start(); } catch {}
+        icon.className = 'fa-solid fa-pause';
+        label.textContent = 'Pause';
+        setStatus('listening', 'Listening.');
+        showToast('Listening resumed.');
+      }
+    }
+
+    async function applyWakeLock(enable) {
+      if (!('wakeLock' in navigator)) {
+        showToast('Wake Lock not supported on this browser.', 'error');
+        return;
+      }
+      try {
+        if (enable) {
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          showToast('Screen wake lock enabled.', 'success');
+        } else if (wakeLockSentinel) {
+          await wakeLockSentinel.release();
+          wakeLockSentinel = null;
+          showToast('Screen wake lock released.');
+        }
+      } catch {
+        showToast('Unable to change wake lock.', 'error');
+      }
+    }
+
+    function getAllTriggers() {
+      const merged = {
+        verify: [...DEFAULT_TRIGGERS.verify],
+        explain: [...DEFAULT_TRIGGERS.explain],
+        visual: [...DEFAULT_TRIGGERS.visual],
+        lookup: [...DEFAULT_TRIGGERS.lookup],
+      };
+      for (const item of settings.customTriggers || []) {
+        if (merged[item.category]) merged[item.category].push(item.phrase.toLowerCase());
+      }
+      return merged;
+    }
+
+    function detectTrigger(line) {
+      const lower = line.toLowerCase();
+      const triggers = getAllTriggers();
+      for (const [category, phrases] of Object.entries(triggers)) {
+        for (const phrase of phrases) {
+          if (lower.includes(phrase)) return { category, phrase };
+        }
+      }
+      return null;
+    }
+
+    function highlightTriggers(text) {
+      let safe = escapeHtml(text);
+      const triggers = getAllTriggers();
+      const allPhrases = Object.values(triggers).flat().sort((a, b) => b.length - a.length);
+      for (const p of allPhrases) {
+        const escaped = p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        safe = safe.replace(new RegExp(`(${escaped})`, 'gi'), '<span class="trigger-pill">$1</span>');
+      }
+      return safe;
+    }
+
+    function startCooldownTimer() {
+      lastTriggerAt = Date.now();
+      const badges = [document.getElementById('cooldownBadge'), document.getElementById('splitCooldownBadge')];
+      if (cooldownInterval) clearInterval(cooldownInterval);
+      cooldownInterval = setInterval(() => {
+        const rem = Math.ceil((settings.cooldown * 1000 - (Date.now() - lastTriggerAt)) / 1000);
+        if (rem <= 0) {
+          clearInterval(cooldownInterval);
+          badges.forEach((b) => b && b.classList.add('hidden'));
+        } else {
+          badges.forEach((b) => {
+            if (!b) return;
+            b.textContent = rem + 's';
+            b.classList.remove('hidden');
+          });
+        }
+      }, 250);
+    }
+
+    function ingestTranscriptLine(text) {
+      const clean = String(text || '').trim();
+      if (!clean) return;
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      currentSession.transcript.push({ time, text: clean });
+      persistSession();
+      document.getElementById('transcriptTicker').innerHTML = highlightTriggers(clean);
+      renderSplitTranscript();
+      updateSessionMeta();
+
+      const lower = clean.toLowerCase();
+      if (lower.startsWith('add movie ') || lower.startsWith('watch ')) {
+        addListItem('media', clean.replace(/^(add movie|watch)\s+/i, ''));
+      } else if (lower.startsWith('add place ') || lower.startsWith('try ')) {
+        addListItem('places', clean.replace(/^(add place|try)\s+/i, ''));
+      } else if (lower.startsWith('todo ') || lower.startsWith('remind me to ')) {
+        addListItem('todos', clean.replace(/^(todo|remind me to)\s+/i, ''));
+      }
+
+      const match = detectTrigger(clean);
+      const elapsed = (Date.now() - lastTriggerAt) / 1000;
+      if (match && elapsed >= settings.cooldown) {
+        triggerLookup(clean, match.category, match.phrase);
+      }
+    }
+
+    function getRecentContext(limit = 4) {
+      return currentSession.transcript.slice(-limit).map((l) => l.text).join(' ');
+    }
+
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 30000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try { return await fetch(url, { ...options, signal: controller.signal }); }
+      finally { clearTimeout(timer); }
+    }
+
+    function parseGeminiErrorBody(rawText) {
+      try {
+        const parsed = JSON.parse(rawText);
+        const err = parsed && parsed.error ? parsed.error : parsed;
+        const status = err && err.status ? err.status : '';
+        const message = err && err.message ? err.message : rawText;
+        return status ? `${status}: ${message}` : message;
+      } catch {
+        return rawText || 'No response body.';
+      }
+    }
+
+    function buildFallbackCard(query, category) {
+      const encoded = encodeURIComponent(query);
+      const labelMap = {
+        verify: 'Fact Check',
+        explain: 'Summary',
+        visual: 'Media',
+        lookup: 'Comparison',
+      };
+      return {
+        isError: false,
+        title: query.slice(0, 72),
+        verdict: labelMap[category] || 'Fallback',
+        bullets: [
+          'No Gemini API key configured; showing local fallback card.',
+          'Open Settings and save a Gemini API key for grounded answers.',
+          'Use the search, video, or map links to verify details.',
+        ],
+        expanded: `Context captured from session: "${getRecentContext(3) || query}". Add a Gemini API key in Settings to enable grounded web synthesis and automatic recap generation.`,
+        sourceLabel: 'Search Results',
+        sourceUrl: `https://www.google.com/search?q=${encoded}`,
+        queryTerm: query,
+      };
+    }
+
+    function buildApiErrorCard(query, category, statusCode, detail) {
+      const encoded = encodeURIComponent(query);
+      const cleanDetail = String(detail || 'Unknown API error').slice(0, 320);
+      return {
+        isError: true,
+        httpStatus: statusCode || 'ERR',
+        title: query.slice(0, 72),
+        verdict: statusCode ? `HTTP ${statusCode}` : 'API Error',
+        bullets: [
+          `Gemini API request failed (${statusCode ? `HTTP ${statusCode}` : 'Network/Parse Error'}).`,
+          cleanDetail,
+          'Check your API key, project quota, billing/referrers, or model availability in Settings.',
+        ],
+        expanded: `Raw error detail: ${cleanDetail}`,
+        sourceLabel: 'Search Fallback',
+        sourceUrl: `https://www.google.com/search?q=${encoded}`,
+        queryTerm: query,
+      };
+    }
+
+    async function fetchGeminiCard(query, category, context) {
+      const apiKey = (settings.apiKey || '').trim();
+      if (!navigator.onLine) return buildApiErrorCard(query, category, 'OFFLINE', 'You are offline. Your transcript remains saved; reconnect to use Gemini.');
+      if (!apiKey) {
+        return buildFallbackCard(query, category);
+      }
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const prompt = [
+        'You are a silent research assistant. Return ONLY valid JSON with keys:',
+        'title (string), verdict (string), bullets (array of 3 concise strings), expanded (string), sourceLabel (string), sourceUrl (string), queryTerm (string).',
+        `Category: ${category}`,
+        `Context: ${context}`,
+        `Query: ${query}`,
+      ].join('\n');
+
+      let res;
+      let rawText = '';
+      try {
+        res = await fetchWithTimeout(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            tools: [{ google_search: {} }],
+          }),
+        });
+        rawText = await res.text();
+      } catch (netErr) {
+        const msg = netErr && netErr.message ? netErr.message : 'Network request failed';
+        showToast(`Gemini network error: ${msg}`, 'error');
+        return buildApiErrorCard(query, category, 'NETWORK', msg);
+      }
+
+      if (!res.ok) {
+        const parsedErr = parseGeminiErrorBody(rawText);
+        showToast(`Gemini HTTP ${res.status}: ${parsedErr}`, 'error');
+        return buildApiErrorCard(query, category, res.status, parsedErr);
+      }
+
+      try {
+        const data = JSON.parse(rawText);
+        const rawModelText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const jsonMatch = rawModelText.match(/\{[\s\S]*\}/);
+        const parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : null;
+        if (!parsed || !Array.isArray(parsed.bullets)) {
+          const fallbackMsg = rawModelText ? rawModelText.slice(0, 220) : 'Model returned unexpected response format.';
+          showToast(`Gemini parse error: ${fallbackMsg}`, 'error');
+          return buildApiErrorCard(query, category, 'PARSE', fallbackMsg);
+        }
+
+        const chunks = data?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+        const groundedUrl = chunks.find((c) => c?.web?.uri)?.web?.uri || '';
+        const groundedTitle = chunks.find((c) => c?.web?.title)?.web?.title || '';
+
+        return {
+          isError: false,
+          title: parsed.title || query,
+          verdict: parsed.verdict || category.toUpperCase(),
+          bullets: parsed.bullets.slice(0, 3),
+          expanded: parsed.expanded || parsed.bullets.join(' '),
+          sourceLabel: parsed.sourceLabel || groundedTitle || 'Google Search',
+          sourceUrl: parsed.sourceUrl || groundedUrl || `https://www.google.com/search?q=${encodeURIComponent(query)}`,
+          queryTerm: parsed.queryTerm || query,
+        };
+      } catch (parseErr) {
+        const msg = parseErr && parseErr.message ? parseErr.message : 'Invalid JSON from Gemini';
+        showToast(`Gemini response error: ${msg}`, 'error');
+        return buildApiErrorCard(query, category, 'PARSE', msg);
+      }
+    }
+
+    async function triggerLookup(query, category = 'explain', phrase = 'manual') {
+      startCooldownTimer();
+      const cardId = 'card_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const pendingCard = {
+        id: cardId,
+        loading: true,
+        isError: false,
+        category,
+        phrase,
+        query,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        expandedOpen: false,
+      };
+      currentSession.cards.unshift(pendingCard);
+      persistSession();
+      renderCards();
+      updateSessionMeta();
+      buzz([20]);
+
+      const context = getRecentContext(4);
+      const result = await fetchGeminiCard(query, category, context);
+
+      const idx = currentSession.cards.findIndex((c) => c.id === cardId);
+      if (idx !== -1) {
+        currentSession.cards[idx] = {
+          ...pendingCard,
+          loading: false,
+          ...result,
+        };
+      }
+      persistSession();
+      renderCards();
+      saveCurrentSessionToHistory(false);
+    }
+
+    function renderCards() {
+      const feed = document.getElementById('cardFeed');
+      const empty = document.getElementById('emptyState');
+      const cards = currentSession.cards;
+
+      if (!cards.length) {
+        empty.classList.remove('hidden');
+        feed.innerHTML = '';
+        return;
+      }
+      empty.classList.add('hidden');
+
+      feed.innerHTML = cards.map((card) => {
+        if (card.loading) {
+          return `
+            <article class="hud-card rounded-3xl p-4 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase accent-text">${escapeHtml(card.category)}</span>
+                <span class="text-[11px] hud-muted">${escapeHtml(card.time)}</span>
+              </div>
+              <p class="text-xs hud-muted">Searching: ${escapeHtml(card.query)}</p>
+            </article>
+          `;
+        }
+
+        const searchUrl = card.sourceUrl || `https://www.google.com/search?q=${encodeURIComponent(card.queryTerm || card.title)}`;
+        const videoUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(card.queryTerm || card.title)}`;
+        const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(card.queryTerm || card.title)}`;
+
+        const mediaStrip = settings.layout === 'visual' ? `
+          <div class="flex flex-wrap gap-1.5 mb-2.5">
+            <a href="${escapeHtml(searchUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-xl accent-soft border text-[11px] font-bold">Web</a>
+            <a href="${escapeHtml(videoUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-xl hud-surface border text-[11px] font-bold hud-text">Video</a>
+            <a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-xl hud-surface border text-[11px] font-bold hud-text">Map</a>
+          </div>
+        ` : '';
+
+        const bulletsHtml = (card.bullets || [])
+          .map((b) => `<li class="flex items-start gap-2"><span class="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style="background:${card.isError ? '#f43f5e' : 'var(--accent)'}"></span><span>${escapeHtml(b)}</span></li>`)
+          .join('');
+
+        const expandedHtml = card.expandedOpen
+          ? `<div class="mt-2.5 pt-2.5 border-t hud-border text-xs hud-muted leading-relaxed break-words">${escapeHtml(card.expanded || '')}</div>`
+          : '';
+
+        const badgeClass = card.isError
+          ? 'bg-rose-500/15 border-rose-500/40 text-rose-500'
+          : 'accent-soft border';
+
+        const cardBorderClass = card.isError ? 'border-rose-500/40' : '';
+
+        return `
+          <article class="hud-card ${cardBorderClass} rounded-3xl p-4" data-card-id="${escapeHtml(card.id)}">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${badgeClass}">${escapeHtml(card.verdict || card.category)}</span>
+                <span class="text-[11px] hud-muted truncate">${escapeHtml(card.phrase || '')}</span>
+              </div>
+              <span class="text-[11px] font-mono hud-muted shrink-0">${escapeHtml(card.time)}</span>
+            </div>
+
+            <h3 class="text-sm font-extrabold hud-text mb-2">${escapeHtml(card.title)}</h3>
+
+            ${mediaStrip}
+
+            <ul class="space-y-1 text-xs hud-text leading-relaxed">${bulletsHtml}</ul>
+
+            ${expandedHtml}
+
+            <div class="mt-3 pt-2.5 border-t hud-border flex items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2">
+                <button type="button" data-action="expand" data-id="${escapeHtml(card.id)}" class="card-action font-bold accent-text">${card.expandedOpen ? 'Less' : '+ More'}</button>
+                <button type="button" data-action="share" data-id="${escapeHtml(card.id)}" class="card-action font-semibold hud-muted hover:hud-text">Share</button>
+              </div>
+              <a href="${escapeHtml(searchUrl)}" target="_blank" rel="noopener noreferrer" class="font-semibold accent-text truncate max-w-[55%]">${escapeHtml(card.sourceLabel || 'Source')}</a>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderSplitTranscript() {
+      const feed = document.getElementById('splitTranscriptFeed');
+      if (!currentSession.transcript.length) {
+        feed.innerHTML = '<p>No lines yet.</p>';
+        return;
+      }
+      feed.innerHTML = currentSession.transcript.slice(-20).map((l) => (
+        `<p><span class="font-mono text-[10px] hud-muted mr-1.5">${escapeHtml(l.time)}</span>${highlightTriggers(l.text)}</p>`
+      )).join('');
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function updateSessionMeta() {
+      document.getElementById('sessionMeta').textContent =
+        `${currentSession.transcript.length} lines • ${currentSession.cards.length} cards`;
+    }
+
+    function renderTranscriptTab() {
+      updateSessionMeta();
+      const list = document.getElementById('fullTranscriptList');
+      if (!currentSession.transcript.length) {
+        list.innerHTML = '<p class="hud-muted text-center py-6">No transcript lines.</p>';
+      } else {
+        list.innerHTML = currentSession.transcript.map((l) => (
+          `<div class="p-2 rounded-xl hud-surface border"><span class="font-mono text-[10px] hud-muted mr-2">${escapeHtml(l.time)}</span>${highlightTriggers(l.text)}</div>`
+        )).join('');
+      }
+      renderShowNotesBox();
+    }
+
+    function renderShowNotesBox() {
+      const box = document.getElementById('showNotesBox');
+      if (!currentSession.recap || !currentSession.recap.length) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="font-bold accent-text">Show Notes</div>
+        <ul class="space-y-1 hud-text">${currentSession.recap.map((r) => `<li>• ${escapeHtml(r)}</li>`).join('')}</ul>
+      `;
+    }
+
+    async function generateShowNotes() {
+      if (!currentSession.transcript.length && !currentSession.cards.length) {
+        showToast('No transcript or cards to summarize.', 'error');
+        return;
+      }
+      const btn = document.getElementById('recapBtn');
+      btn.disabled = true;
+      btn.textContent = 'Generating...';
+      try {
+        const apiKey = (settings.apiKey || '').trim();
+        if (!apiKey) {
+          currentSession.recap = [
+            `Transcript lines: ${currentSession.transcript.length}`,
+            `Cards captured: ${currentSession.cards.length}`,
+            ...currentSession.cards.slice(0, 3).map((c) => `${c.verdict}: ${c.title}`),
+          ];
+          showToast('Generated local recap (no API key set).', 'info');
+        } else {
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const bodyText = currentSession.transcript.map((l) => l.text).join('\n');
+          const res = await fetchWithTimeout(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `Summarize into 5 concise bullet points:\n${bodyText}` }] }],
+            }),
+          });
+          const rawText = await res.text();
+          if (!res.ok) {
+            const parsedErr = parseGeminiErrorBody(rawText);
+            showToast(`Show Notes HTTP ${res.status}: ${parsedErr}`, 'error');
+            return;
+          }
+          const data = JSON.parse(rawText);
+          const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          currentSession.recap = txt.split('\n').map((s) => s.replace(/^[-*•\d.)\s]+/, '').trim()).filter(Boolean).slice(0, 6);
+          showToast('Show notes updated.', 'success');
+        }
+        persistSession();
+        renderShowNotesBox();
+        saveCurrentSessionToHistory(false);
+      } catch (err) {
+        const msg = err && err.message ? err.message : 'Could not generate show notes.';
+        showToast(`Show Notes error: ${msg}`, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Generate Show Notes';
+      }
+    }
+
+    function copyTextFallback(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard.', 'success')).catch(() => legacyCopy(text));
+      } else {
+        legacyCopy(text);
+      }
+    }
+
+    function legacyCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copied to clipboard.', 'success');
+      } catch {
+        showToast('Copy failed.', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function exportTranscriptTxt() {
+      const content = [
+        `PocketHUD v5 — ${currentSession.dateStr}`,
+        '',
+        'TRANSCRIPT',
+        ...currentSession.transcript.map((l) => `[${l.time}] ${l.text}`),
+        '',
+        'CARDS',
+        ...currentSession.cards.filter((c) => !c.loading).map((c) => `- (${c.verdict}) ${c.title}: ${(c.bullets || []).join(' / ')}`),
+      ].join('\n');
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${currentSession.id}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Exported .txt file.', 'success');
+    }
+
+    // Lists
+    function addListItem(category, text) {
+      const clean = String(text || '').trim();
+      if (!clean || !listsData[category]) return;
+      listsData[category].unshift({ id: 'item_' + Date.now() + Math.random(), text: clean, done: false });
+      saveJSON(STORAGE_KEYS.lists, listsData);
+      renderLists();
+    }
+
+    function renderLists() {
+      ['media', 'places', 'todos'].forEach((cat) => {
+        const ul = document.getElementById('list-' + cat);
+        const items = listsData[cat] || [];
+        if (!items.length) {
+          ul.innerHTML = '<li class="hud-muted">No items.</li>';
+          return;
+        }
+        ul.innerHTML = items.map((item) => `
+          <li class="flex items-center justify-between gap-2 p-2 rounded-xl hud-surface border">
+            <button type="button" data-list-cat="${cat}" data-list-id="${item.id}" class="toggle-list-item flex-1 text-left ${item.done ? 'line-through opacity-60' : ''}">${escapeHtml(item.text)}</button>
+            <button type="button" data-list-cat="${cat}" data-list-id="${item.id}" class="remove-list-item text-xs hud-muted hover:text-rose-500"><i class="fa-solid fa-xmark"></i></button>
+          </li>
+        `).join('');
+      });
+    }
+
+    // History
+    function saveCurrentSessionToHistory(notify = true) {
+      if (!currentSession.transcript.length && !currentSession.cards.length) {
+        if (notify) showToast('Session is empty.', 'error');
+        return;
+      }
+      const snapshot = JSON.parse(JSON.stringify(currentSession));
+      const idx = historyData.findIndex((s) => s.id === snapshot.id);
+      if (idx !== -1) historyData[idx] = snapshot;
+      else historyData.unshift(snapshot);
+      historyData = historyData.slice(0, 30);
+      saveJSON(STORAGE_KEYS.history, historyData);
+      if (notify) showToast('Saved to History.', 'success');
+    }
+
+    function renderHistory() {
+      const q = (document.getElementById('historySearch').value || '').toLowerCase().trim();
+      const filtered = historyData.filter((s) => {
+        if (!q) return true;
+        const hay = [
+          s.dateStr,
+          ...(s.transcript || []).map((t) => t.text),
+          ...(s.cards || []).map((c) => c.title),
+          ...(s.recap || []),
+        ].join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+
+      document.getElementById('historyCount').textContent = `${historyData.length} saved`;
+      const container = document.getElementById('historyList');
+      if (!filtered.length) {
+        container.innerHTML = '<div class="hud-card rounded-3xl p-6 text-center text-xs hud-muted">No saved sessions.</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map((s) => `
+        <div class="hud-card rounded-3xl p-4 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold hud-text">${escapeHtml(s.dateStr)}</div>
+              <div class="text-[11px] hud-muted">${(s.transcript || []).length} lines • ${(s.cards || []).filter((c) => !c.loading).length} cards</div>
+            </div>
+            <div class="flex gap-1.5">
+              <button type="button" data-load-sess="${escapeHtml(s.id)}" class="load-sess-btn px-3 py-1.5 rounded-xl accent-soft border text-xs font-bold">Open</button>
+              <button type="button" data-del-sess="${escapeHtml(s.id)}" class="del-sess-btn px-2.5 py-1.5 rounded-xl hud-surface border text-xs text-rose-500"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Custom Triggers
+    function renderCustomTriggers() {
+      const wrap = document.getElementById('customTrigList');
+      const items = settings.customTriggers || [];
+      if (!items.length) {
+        wrap.innerHTML = '<span class="text-[11px] hud-muted">None added.</span>';
+        return;
+      }
+      wrap.innerHTML = items.map((t, i) => `
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full accent-soft border text-[11px] font-semibold">
+          ${escapeHtml(t.phrase)}
+          <button type="button" data-trig-idx="${i}" class="del-trig-btn hover:text-rose-500"><i class="fa-solid fa-xmark"></i></button>
+        </span>
+      `).join('');
+    }
+
+    function buildBackupPayload() {
+      return {
+        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.0.0',
+        exportedAt: new Date().toISOString(),
+        data: {
+          settings: { ...settings, apiKey: '' },
+          history: historyData, lists: listsData, session: currentSession,
+        },
+      };
+    }
+    function downloadTextFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+    function exportBackupJSON() {
+      downloadTextFile(`pockethud-backup-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(buildBackupPayload(), null, 2), 'application/json');
+      showToast('JSON backup exported. API key excluded.', 'success');
+    }
+    function exportBackupMarkdown() {
+      const lines = ['# PocketHUD Backup', '', `Exported: ${new Date().toLocaleString()}`, '', '## Current session', ''];
+      lines.push(...(currentSession.transcript || []).map(x => `- **${x.time || ''}** ${x.text || ''}`));
+      lines.push('', '## Cards', '');
+      for (const c of currentSession.cards || []) {
+        lines.push(`### ${c.title || c.query || 'Untitled'}`, '', `**${c.verdict || ''}**`, '', ...(c.bullets || []).map(b => `- ${b}`), '');
+      }
+      lines.push('## Lists', '');
+      for (const cat of ['media','places','todos']) {
+        lines.push(`### ${cat[0].toUpperCase()+cat.slice(1)}`);
+        for (const item of listsData[cat] || []) lines.push(`- [${item.done ? 'x' : ' '}] ${item.text}`);
+        lines.push('');
+      }
+      lines.push('## Saved sessions', '');
+      for (const sess of historyData || []) lines.push(`- ${sess.dateStr || sess.id}: ${(sess.transcript || []).length} transcript lines, ${(sess.cards || []).length} cards`);
+      downloadTextFile(`pockethud-backup-${new Date().toISOString().slice(0,10)}.md`, lines.join('\n'), 'text/markdown');
+      showToast('Markdown backup exported.', 'success');
+    }
+    async function importBackupFile(file) {
+      if (!file || file.size > 10 * 1024 * 1024) throw new Error('Choose a JSON backup smaller than 10 MB.');
+      const parsed = JSON.parse(await file.text());
+      if (parsed.app !== 'PocketHUD' || parsed.schemaVersion !== 1 || !parsed.data ||
+          !parsed.data.settings || !Array.isArray(parsed.data.history) ||
+          !parsed.data.lists || !parsed.data.session) {
+        throw new Error('This file is not a supported PocketHUD backup.');
+      }
+      if (!confirm('Import this backup and replace the current PocketHUD data? Export your current data first if you may need it.')) return;
+      settings = { ...settings, ...parsed.data.settings, apiKey: settings.apiKey || '' };
+      historyData = parsed.data.history;
+      listsData = parsed.data.lists;
+      currentSession = parsed.data.session;
+      saveJSON(STORAGE_KEYS.settings, settings);
+      saveJSON(STORAGE_KEYS.history, historyData);
+      saveJSON(STORAGE_KEYS.lists, listsData);
+      saveJSON(STORAGE_KEYS.session, currentSession);
+      applySettingsUI(); renderLists(); renderHistory(); renderCards(); renderSplitTranscript(); renderTranscriptTab();
+      showToast('Backup restored. Your existing API key was retained.', 'success');
+    }
+    async function runDiagnostics() {
+      const out = document.getElementById('diagnosticsOutput');
+      const checks = [
+        `App: PocketHUD 6.0.0`,
+        `Browser: ${navigator.userAgent}`,
+        `Online: ${navigator.onLine ? 'Yes' : 'No'}`,
+        `Secure context: ${window.isSecureContext ? 'Yes' : 'No (microphone/PWA features may be limited)'}`,
+        `Speech recognition: ${(window.SpeechRecognition || window.webkitSpeechRecognition) ? 'Available' : 'Unavailable'}`,
+        `Wake Lock: ${'wakeLock' in navigator ? 'Available' : 'Unavailable'}`,
+        `Service worker: ${'serviceWorker' in navigator ? 'Supported' : 'Unsupported'}`,
+        `IndexedDB: ${'indexedDB' in window ? 'Supported' : 'Unsupported'}`,
+        `Gemini key: ${settings.apiKey ? 'Configured (not tested; key hidden)' : 'Not configured'}`,
+        `Storage estimate: ${navigator.storage && navigator.storage.estimate ? 'Checking…' : 'Unavailable'}`,
+      ];
+      if (navigator.storage?.estimate) {
+        try { const e = await navigator.storage.estimate(); checks.push(`Storage usage: ${Math.round((e.usage||0)/1024)} KB / ${Math.round((e.quota||0)/1024/1024)} MB`); } catch {}
+      }
+      out.textContent = checks.join('\n');
+    }
+
+    // Event Wiring
+    function bindEvents() {
+      document.getElementById('toggleMicBtn').addEventListener('click', toggleListening);
+      document.getElementById('muteBtn').addEventListener('click', toggleMute);
+      document.getElementById('wakeBadgeBtn').addEventListener('click', async () => {
+        settings.wakeLock = !settings.wakeLock;
+        saveSettings();
+        await applyWakeLock(settings.wakeLock);
+      });
+
+      document.getElementById('check30sBtn').addEventListener('click', () => {
+        const ctx = getRecentContext(5);
+        if (!ctx) {
+          showToast('No recent speech to check.', 'error');
+          return;
+        }
+        triggerLookup(ctx, 'explain', 'last 30s');
+      });
+
+      document.getElementById('sendSimSpeechBtn').addEventListener('click', () => {
+        const input = document.getElementById('simSpeechInput');
+        const val = input.value.trim();
+        if (!val) return;
+        ingestTranscriptLine(val);
+        input.value = '';
+      });
+      document.getElementById('simSpeechInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') document.getElementById('sendSimSpeechBtn').click();
+      });
+
+      document.querySelectorAll('.chip-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const sample = btn.dataset.chip;
+          ingestTranscriptLine(sample);
+          const match = detectTrigger(sample);
+          triggerLookup(sample, match ? match.category : 'explain', match ? match.phrase : 'chip');
+        });
+      });
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('toastCloseBtn').addEventListener('click', () => {
+        document.getElementById('toastBanner').classList.add('hidden');
+      });
+
+      document.getElementById('cardFeed').addEventListener('click', (e) => {
+        const btn = e.target.closest('.card-action');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const action = btn.dataset.action;
+        const card = currentSession.cards.find((c) => c.id === id);
+        if (!card) return;
+
+        if (action === 'expand') {
+          card.expandedOpen = !card.expandedOpen;
+          persistSession();
+          renderCards();
+        } else if (action === 'share') {
+          const shareText = `${card.title}\n${(card.bullets || []).map((b) => '• ' + b).join('\n')}\n${card.sourceUrl || ''}`.trim();
+          if (navigator.share) {
+            navigator.share({ title: card.title, text: shareText, url: card.sourceUrl || undefined }).catch(() => copyTextFallback(shareText));
+          } else {
+            copyTextFallback(shareText);
+          }
+        }
+      });
+
+      document.getElementById('copyTranscriptBtn').addEventListener('click', () => {
+        const txt = currentSession.transcript.map((l) => `[${l.time}] ${l.text}`).join('\n');
+        if (!txt) return showToast('Nothing to copy.', 'error');
+        copyTextFallback(txt);
+      });
+      document.getElementById('exportTranscriptBtn').addEventListener('click', exportTranscriptTxt);
+      document.getElementById('recapBtn').addEventListener('click', generateShowNotes);
+      document.getElementById('saveHistoryBtn').addEventListener('click', () => saveCurrentSessionToHistory(true));
+      document.getElementById('newSessionBtn').addEventListener('click', () => {
+        currentSession = createEmptySession();
+        persistSession();
+        renderCards();
+        renderSplitTranscript();
+        renderTranscriptTab();
+        showToast('Started new session.');
+      });
+
+      document.getElementById('addListItemBtn').addEventListener('click', () => {
+        const cat = document.getElementById('newListCategory').value;
+        const input = document.getElementById('newListInput');
+        if (!input.value.trim()) return;
+        addListItem(cat, input.value.trim());
+        input.value = '';
+        showToast('Added item.', 'success');
+      });
+      document.querySelectorAll('.clear-list-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cat = btn.dataset.clearList;
+          listsData[cat] = [];
+          saveJSON(STORAGE_KEYS.lists, listsData);
+          renderLists();
+        });
+      });
+      document.getElementById('tab-lists').addEventListener('click', (e) => {
+        const toggleBtn = e.target.closest('.toggle-list-item');
+        if (toggleBtn) {
+          const cat = toggleBtn.dataset.listCat;
+          const id = toggleBtn.dataset.listId;
+          const item = (listsData[cat] || []).find((x) => x.id === id);
+          if (item) {
+            item.done = !item.done;
+            saveJSON(STORAGE_KEYS.lists, listsData);
+            renderLists();
+          }
+          return;
+        }
+        const delBtn = e.target.closest('.remove-list-item');
+        if (delBtn) {
+          const cat = delBtn.dataset.listCat;
+          const id = delBtn.dataset.listId;
+          listsData[cat] = (listsData[cat] || []).filter((x) => x.id !== id);
+          saveJSON(STORAGE_KEYS.lists, listsData);
+          renderLists();
+        }
+      });
+
+      document.getElementById('historySearch').addEventListener('input', renderHistory);
+      document.getElementById('historyList').addEventListener('click', (e) => {
+        const loadBtn = e.target.closest('.load-sess-btn');
+        if (loadBtn) {
+          const found = historyData.find((s) => s.id === loadBtn.dataset.loadSess);
+          if (found) {
+            currentSession = JSON.parse(JSON.stringify(found));
+            persistSession();
+            renderCards();
+            renderSplitTranscript();
+            switchTab('live');
+            showToast('Loaded session.');
+          }
+          return;
+        }
+        const delBtn = e.target.closest('.del-sess-btn');
+        if (delBtn) {
+          historyData = historyData.filter((s) => s.id !== delBtn.dataset.delSess);
+          saveJSON(STORAGE_KEYS.history, historyData);
+          renderHistory();
+        }
+      });
+
+      const manualModal = document.getElementById('manualModal');
+      document.getElementById('openAskBtn').addEventListener('click', () => {
+        manualModal.classList.remove('hidden');
+        document.getElementById('manualInput').focus();
+      });
+      ['closeManualBtn', 'cancelManualBtn'].forEach((id) => {
+        document.getElementById(id).addEventListener('click', () => manualModal.classList.add('hidden'));
+      });
+      document.getElementById('submitManualBtn').addEventListener('click', () => {
+        const input = document.getElementById('manualInput');
+        const val = input.value.trim();
+        if (!val) return;
+        manualModal.classList.add('hidden');
+        input.value = '';
+        ingestTranscriptLine(val);
+        const match = detectTrigger(val);
+        triggerLookup(val, match ? match.category : 'explain', match ? match.phrase : 'ask');
+      });
+
+      const settingsModal = document.getElementById('settingsModal');
+      document.getElementById('openSettingsBtn').addEventListener('click', () => {
+        applySettingsUI();
+        settingsModal.classList.remove('hidden');
+      });
+      ['closeSettingsBtn', 'doneSettingsBtn'].forEach((id) => {
+        document.getElementById(id).addEventListener('click', () => settingsModal.classList.add('hidden'));
+      });
+
+      document.getElementById('exportJsonBtn').addEventListener('click', exportBackupJSON);
+      document.getElementById('exportMarkdownBtn').addEventListener('click', exportBackupMarkdown);
+      document.getElementById('importJsonInput').addEventListener('change', async (e) => {
+        try { await importBackupFile(e.target.files[0]); }
+        catch (err) { showToast('Import failed: ' + (err.message || err), 'error'); }
+        e.target.value = '';
+      });
+      document.getElementById('runDiagnosticsBtn').addEventListener('click', runDiagnostics);
+
+      document.getElementById('saveApiKeyBtn').addEventListener('click', () => {
+        settings.apiKey = document.getElementById('geminiApiKeyInput').value.trim();
+        saveSettings();
+        showToast(settings.apiKey ? 'API key saved.' : 'Cleared API key.', 'success');
+      });
+
+      document.querySelectorAll('.theme-swatch').forEach((btn) => {
+        btn.addEventListener('click', () => { settings.theme = btn.dataset.themeVal; saveSettings(); });
+      });
+      document.querySelectorAll('.accent-swatch').forEach((btn) => {
+        btn.addEventListener('click', () => { settings.accent = btn.dataset.accentVal; saveSettings(); });
+      });
+      document.querySelectorAll('.layout-opt').forEach((btn) => {
+        btn.addEventListener('click', () => { settings.layout = btn.dataset.layoutVal; saveSettings(); });
+      });
+      document.querySelectorAll('.font-opt').forEach((btn) => {
+        btn.addEventListener('click', () => { settings.fontSize = btn.dataset.fontVal; saveSettings(); });
+      });
+
+      document.getElementById('cooldownSlider').addEventListener('input', (e) => {
+        settings.cooldown = Number(e.target.value) || 6;
+        document.getElementById('cooldownValLabel').textContent = settings.cooldown + 's';
+        saveJSON(STORAGE_KEYS.settings, settings);
+      });
+      document.getElementById('hapticToggle').addEventListener('change', (e) => {
+        settings.haptic = e.target.checked;
+        saveSettings();
+      });
+      document.getElementById('wakeToggle').addEventListener('change', async (e) => {
+        settings.wakeLock = e.target.checked;
+        saveSettings();
+        await applyWakeLock(settings.wakeLock);
+      });
+
+      document.getElementById('addCustomTrigBtn').addEventListener('click', () => {
+        const cat = document.getElementById('customTrigCat').value;
+        const input = document.getElementById('customTrigInput');
+        const phrase = input.value.trim().toLowerCase();
+        if (!phrase) return;
+        settings.customTriggers = settings.customTriggers || [];
+        settings.customTriggers.push({ category: cat, phrase });
+        input.value = '';
+        saveSettings();
+        showToast('Added trigger.', 'success');
+      });
+
+      document.getElementById('customTrigList').addEventListener('click', (e) => {
+        const btn = e.target.closest('.del-trig-btn');
+        if (!btn) return;
+        const idx = Number(btn.dataset.trigIdx);
+        settings.customTriggers.splice(idx, 1);
+        saveSettings();
+      });
+
+      document.getElementById('clearAllDataBtn').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEYS.settings);
+        localStorage.removeItem(STORAGE_KEYS.history);
+        localStorage.removeItem(STORAGE_KEYS.lists);
+        localStorage.removeItem(STORAGE_KEYS.session);
+        openRecoveryDB().then(db => new Promise(resolve => {
+          const tx = db.transaction(DB_STORE, 'readwrite'); tx.objectStore(DB_STORE).clear(); tx.oncomplete = resolve;
+        })).catch(() => {});
+        historyData = [];
+        listsData = { media: [], places: [], todos: [] };
+        currentSession = createEmptySession();
+        settings = {
+          theme: 'cloud', accent: 'sky', layout: 'compact', fontSize: 'normal',
+          cooldown: 6, haptic: true, wakeLock: false, apiKey: '', customTriggers: [],
+        };
+        applySettingsUI();
+        renderLists();
+        renderHistory();
+        renderTranscriptTab();
+        showToast('Cleared local data.');
+      });
+    }
+
+    function updateConnectivity() {
+      const banner = document.getElementById('connectivityBanner');
+      banner.classList.toggle('hidden', navigator.onLine);
+    }
+    window.addEventListener('online', updateConnectivity);
+    window.addEventListener('offline', updateConnectivity);
+
+    document.addEventListener('DOMContentLoaded', () => {
+      bindEvents();
+      applySettingsUI();
+      updateConnectivity();
+      runDiagnostics();
+      initializeRecoveryStorage();
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./service-worker.js').catch(err => console.warn('Service worker registration failed:', err));
+      }
+      renderLists();
+      renderHistory();
+      renderTranscriptTab();
+      if (currentSession.transcript.length) {
+        const last = currentSession.transcript[currentSession.transcript.length - 1];
+        document.getElementById('transcriptTicker').innerHTML = highlightTriggers(last.text);
+      }
+    });
+  </script>
+</body>
+</html>
