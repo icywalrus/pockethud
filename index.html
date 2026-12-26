@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6</title>
+  <title>PocketHUD v6.1</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -42,7 +42,7 @@
       --accent-border: rgba(14, 165, 233, 0.35);
       --accent-ink: #ffffff;
       --shadow-card: 0 10px 28px -14px rgba(15, 23, 42, 0.16);
-      --base-font: 14.5px;
+      --base-font: 16px;
     }
 
     body[data-theme="cloud"] {
@@ -83,7 +83,7 @@
     body[data-accent="mint"] { --accent: #10b981; --accent-soft: rgba(16, 185, 129, 0.15); --accent-border: rgba(16, 185, 129, 0.36); --accent-ink: #ffffff; }
     body[data-accent="lavender"] { --accent: #8b5cf6; --accent-soft: rgba(139, 92, 246, 0.15); --accent-border: rgba(139, 92, 246, 0.36); --accent-ink: #ffffff; }
 
-    body[data-font="large"] { --base-font: 17px; }
+    body[data-font="large"] { --base-font: 19px; }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html { min-height: 100%; -webkit-text-size-adjust: 100%; }
@@ -111,6 +111,27 @@
     .accent-bg { background-color: var(--accent); color: var(--accent-ink); }
     .accent-soft { background-color: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
     .accent-text { color: var(--accent); }
+
+    /* Bigger, clearer Last Triggered spotlight card */
+    .hud-card.hero-card {
+      min-height: 230px;
+      padding: 22px 24px;
+      border-width: 2px;
+      border-color: var(--accent-border);
+      box-shadow: 0 16px 38px -14px rgba(14, 165, 233, 0.28);
+    }
+    .hud-card.hero-card h3 {
+      font-size: 1.35rem;
+      line-height: 1.3;
+      margin-bottom: 12px;
+    }
+    .hud-card.hero-card .card-bullets {
+      font-size: 1.08rem;
+      line-height: 1.6;
+    }
+    .hud-card.hero-card .card-bullets li {
+      margin-bottom: 8px;
+    }
 
     .dex-lens {
       width: 22px;
@@ -152,7 +173,8 @@
 </head>
 <body data-theme="cloud" data-accent="sky" data-font="normal" class="min-h-screen flex flex-col overflow-x-hidden">
 
-  <div id="connectivityBanner" class="hidden px-3 py-2 text-center text-[11px] font-bold bg-amber-500/15 text-amber-700 border-b border-amber-500/30" role="status">Offline — saved content remains available; Gemini requests need internet.</div>
+  <div id="connectivityBanner" class="hidden px-3 py-2 text-center text-xs font-bold bg-amber-500/15 text-amber-700 border-b border-amber-500/30" role="status">Offline — saved content remains available; Gemini requests need internet.</div>
+
   <!-- Top Header -->
   <header class="sticky top-0 z-30 hud-surface border-b px-3.5 py-3">
     <div class="max-w-2xl mx-auto space-y-2.5">
@@ -162,9 +184,9 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.0.0</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.1.0</span>
             </div>
-            <p id="statusText" class="text-[11px] font-medium hud-muted truncate">Microphone off.</p>
+            <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
         </div>
 
@@ -203,13 +225,13 @@
       <div class="hud-card rounded-2xl p-2.5 space-y-2">
         <div class="flex items-center justify-between gap-2 text-xs">
           <div class="flex items-center gap-2 min-w-0">
-            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full accent-soft border shrink-0">Live</span>
+            <span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded-full accent-soft border shrink-0">Live</span>
             <span id="transcriptTicker" class="hud-muted truncate">No speech captured.</span>
           </div>
-          <span id="cooldownBadge" class="hidden text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border shrink-0"></span>
+          <span id="cooldownBadge" class="hidden text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border shrink-0"></span>
         </div>
         <div class="flex gap-1.5">
-          <input id="simSpeechInput" type="text" placeholder="Test speech line (e.g. Fact check: octopuses have three hearts)" class="flex-1 min-w-0 hud-surface border rounded-xl px-2.5 py-1.5 text-xs hud-text focus:outline-none" />
+          <input id="simSpeechInput" type="text" placeholder="Test speech (e.g. Who's the director of Dune?)" class="flex-1 min-w-0 hud-surface border rounded-xl px-2.5 py-1.5 text-xs hud-text focus:outline-none" />
           <button id="sendSimSpeechBtn" type="button" class="px-3 py-1.5 rounded-xl accent-bg text-xs font-bold active:scale-95 transition shrink-0">Send Line</button>
         </div>
       </div>
@@ -231,8 +253,8 @@
     <section id="tab-live" class="space-y-3">
       <div id="splitTranscriptPanel" class="hidden hud-card rounded-3xl p-3.5">
         <div class="flex items-center justify-between mb-1.5">
-          <span class="text-[11px] font-bold uppercase tracking-wide accent-text">Transcript</span>
-          <span id="splitCooldownBadge" class="hidden text-[10px] font-mono px-2 py-0.5 rounded-full accent-soft border"></span>
+          <span class="text-xs font-bold uppercase tracking-wide accent-text">Transcript</span>
+          <span id="splitCooldownBadge" class="hidden text-[11px] font-mono px-2 py-0.5 rounded-full accent-soft border"></span>
         </div>
         <div id="splitTranscriptFeed" class="max-h-40 overflow-y-auto space-y-1 text-xs hud-muted">
           <p>No lines yet.</p>
@@ -241,13 +263,13 @@
 
       <div class="flex flex-wrap gap-1.5">
         <button type="button" data-chip="Fact check: is that true that octopuses have three hearts" class="chip-btn px-3 py-1.5 rounded-2xl hud-card text-xs font-semibold active:scale-95 transition">Fact check</button>
-        <button type="button" data-chip="TLDR: explain how solid-state batteries work" class="chip-btn px-3 py-1.5 rounded-2xl hud-card text-xs font-semibold active:scale-95 transition">TLDR</button>
-        <button type="button" data-chip="Pull up: what does a superconducting maglev train look like" class="chip-btn px-3 py-1.5 rounded-2xl hud-card text-xs font-semibold active:scale-95 transition">Visual</button>
-        <button type="button" data-chip="Difference between WebGPU and Vulkan" class="chip-btn px-3 py-1.5 rounded-2xl hud-card text-xs font-semibold active:scale-95 transition">Compare</button>
+        <button type="button" data-chip="Who's the inventor of the transistor and why does it matter?" class="chip-btn px-3 py-1.5 rounded-2xl hud-card text-xs font-semibold active:scale-95 transition">Who / Why</button>
+        <button type="button" data-chip="Where's the deepest point in the ocean and when was it reached?" class="chip-btn px-3 py-1.5 rounded-2xl hud-card text-xs font-semibold active:scale-95 transition">Where / When</button>
+        <button type="button" data-chip="What's the difference between WebGPU and Vulkan?" class="chip-btn px-3 py-1.5 rounded-2xl hud-card text-xs font-semibold active:scale-95 transition">Compare</button>
       </div>
 
       <div id="emptyState" class="py-10 text-center hud-card rounded-3xl px-4">
-        <p id="emptyStateText" class="text-sm font-semibold hud-muted">No cards yet.</p>
+        <p id="emptyStateText" class="text-sm font-semibold hud-muted">No cards yet. Say a who/what/where/when/why question or tap a chip.</p>
       </div>
 
       <div id="cardFeed" class="space-y-3"></div>
@@ -301,7 +323,7 @@
       <div class="hud-card rounded-3xl p-4">
         <div class="flex items-center justify-between mb-2">
           <h3 class="text-xs font-extrabold hud-text">Media</h3>
-          <button type="button" data-clear-list="media" class="clear-list-btn text-[11px] font-semibold hud-muted hover:text-rose-500">Clear</button>
+          <button type="button" data-clear-list="media" class="clear-list-btn text-xs font-semibold hud-muted hover:text-rose-500">Clear</button>
         </div>
         <ul id="list-media" class="space-y-1.5 text-xs"></ul>
       </div>
@@ -309,7 +331,7 @@
       <div class="hud-card rounded-3xl p-4">
         <div class="flex items-center justify-between mb-2">
           <h3 class="text-xs font-extrabold hud-text">Places</h3>
-          <button type="button" data-clear-list="places" class="clear-list-btn text-[11px] font-semibold hud-muted hover:text-rose-500">Clear</button>
+          <button type="button" data-clear-list="places" class="clear-list-btn text-xs font-semibold hud-muted hover:text-rose-500">Clear</button>
         </div>
         <ul id="list-places" class="space-y-1.5 text-xs"></ul>
       </div>
@@ -317,7 +339,7 @@
       <div class="hud-card rounded-3xl p-4">
         <div class="flex items-center justify-between mb-2">
           <h3 class="text-xs font-extrabold hud-text">To-Dos</h3>
-          <button type="button" data-clear-list="todos" class="clear-list-btn text-[11px] font-semibold hud-muted hover:text-rose-500">Clear</button>
+          <button type="button" data-clear-list="todos" class="clear-list-btn text-xs font-semibold hud-muted hover:text-rose-500">Clear</button>
         </div>
         <ul id="list-todos" class="space-y-1.5 text-xs"></ul>
       </div>
@@ -339,19 +361,19 @@
   <!-- Bottom Navigation -->
   <nav class="fixed bottom-0 inset-x-0 z-30 hud-surface border-t px-2.5 py-2">
     <div class="max-w-2xl mx-auto grid grid-cols-4 gap-1.5">
-      <button type="button" data-tab="live" id="nav-live" class="nav-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-[11px] font-bold accent-text accent-soft border">
+      <button type="button" data-tab="live" id="nav-live" class="nav-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-xs font-bold accent-text accent-soft border">
         <i class="fa-solid fa-layer-group text-sm"></i>
         <span>Live</span>
       </button>
-      <button type="button" data-tab="transcript" id="nav-transcript" class="nav-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-[11px] font-semibold hud-muted border border-transparent">
+      <button type="button" data-tab="transcript" id="nav-transcript" class="nav-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-xs font-semibold hud-muted border border-transparent">
         <i class="fa-solid fa-file-lines text-sm"></i>
         <span>Notes</span>
       </button>
-      <button type="button" data-tab="lists" id="nav-lists" class="nav-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-[11px] font-semibold hud-muted border border-transparent">
+      <button type="button" data-tab="lists" id="nav-lists" class="nav-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-xs font-semibold hud-muted border border-transparent">
         <i class="fa-solid fa-list-check text-sm"></i>
         <span>Lists</span>
       </button>
-      <button type="button" data-tab="history" id="nav-history" class="nav-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-[11px] font-semibold hud-muted border border-transparent">
+      <button type="button" data-tab="history" id="nav-history" class="nav-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-xs font-semibold hud-muted border border-transparent">
         <i class="fa-solid fa-clock-rotate-left text-sm"></i>
         <span>History</span>
       </button>
@@ -384,11 +406,11 @@
       <div class="hud-surface border rounded-2xl p-3 space-y-1.5 text-xs">
         <div class="flex items-center justify-between">
           <span class="font-bold hud-text">Gemini API Key</span>
-          <span id="apiKeyStatus" class="text-[11px] font-semibold hud-muted">Fallback mode</span>
+          <span id="apiKeyStatus" class="text-xs font-semibold hud-muted">Fallback mode</span>
         </div>
         <div class="flex gap-1.5">
           <input id="geminiApiKeyInput" type="password" placeholder="AIza..." class="flex-1 min-w-0 hud-card rounded-xl px-2.5 py-1.5 text-xs font-mono hud-text focus:outline-none" />
-          <button id="saveApiKeyBtn" type="button" class="px-3 py-1.5 rounded-xl accent-bg font-bold text-[11px]">Save</button>
+          <button id="saveApiKeyBtn" type="button" class="px-3 py-1.5 rounded-xl accent-bg font-bold text-xs">Save</button>
         </div>
       </div>
 
@@ -416,15 +438,15 @@
         <div class="space-y-1.5">
           <button type="button" data-layout-val="compact" class="layout-opt w-full text-left p-2.5 rounded-2xl hud-surface border text-xs">
             <div class="font-bold hud-text">Compact Ticker</div>
-            <div class="text-[11px] hud-muted">Dense bullet cards for quick scanning.</div>
+            <div class="text-xs hud-muted">Large latest trigger box + clean bullet cards.</div>
           </button>
           <button type="button" data-layout-val="visual" class="layout-opt w-full text-left p-2.5 rounded-2xl hud-surface border text-xs">
             <div class="font-bold hud-text">Visual Producer</div>
-            <div class="text-[11px] hud-muted">Prominent media banner and action links above bullets.</div>
+            <div class="text-xs hud-muted">Prominent media banner and action links above bullets.</div>
           </button>
           <button type="button" data-layout-val="split" class="layout-opt w-full text-left p-2.5 rounded-2xl hud-surface border text-xs">
             <div class="font-bold hud-text">Split Dashboard</div>
-            <div class="text-[11px] hud-muted">Pinned transcript feed above cards.</div>
+            <div class="text-xs hud-muted">Pinned transcript feed above cards.</div>
           </button>
         </div>
       </div>
@@ -457,14 +479,14 @@
       <div class="hud-surface border rounded-2xl p-3 space-y-2 text-xs">
         <div class="font-bold hud-text">Custom Triggers</div>
         <div class="flex gap-1.5">
-          <select id="customTrigCat" class="hud-card rounded-xl px-2 py-1.5 text-[11px] font-semibold hud-text">
+          <select id="customTrigCat" class="hud-card rounded-xl px-2 py-1.5 text-xs font-semibold hud-text">
             <option value="verify">Fact Check</option>
             <option value="explain">TLDR</option>
             <option value="visual">Visual</option>
             <option value="lookup">Compare</option>
           </select>
-          <input id="customTrigInput" type="text" placeholder="Phrase..." class="flex-1 min-w-0 hud-card rounded-xl px-2.5 py-1.5 text-[11px] hud-text focus:outline-none" />
-          <button id="addCustomTrigBtn" type="button" class="px-3 py-1.5 rounded-xl accent-bg font-bold text-[11px]">Add</button>
+          <input id="customTrigInput" type="text" placeholder="Phrase..." class="flex-1 min-w-0 hud-card rounded-xl px-2.5 py-1.5 text-xs hud-text focus:outline-none" />
+          <button id="addCustomTrigBtn" type="button" class="px-3 py-1.5 rounded-xl accent-bg font-bold text-xs">Add</button>
         </div>
         <div id="customTrigList" class="flex flex-wrap gap-1"></div>
       </div>
@@ -479,7 +501,7 @@
         <label class="block rounded-xl border hud-card px-3 py-2 font-bold text-center cursor-pointer">Import JSON backup
           <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
         </label>
-        <div id="storageStatus" class="text-[11px] hud-muted">Local storage + IndexedDB recovery mirror initializing…</div>
+        <div id="storageStatus" class="text-xs hud-muted">Local storage + IndexedDB recovery mirror initializing…</div>
       </section>
 
       <section class="hud-surface border rounded-2xl p-3 space-y-2 text-xs">
@@ -487,7 +509,7 @@
           <span class="font-bold hud-text">Diagnostics</span>
           <button id="runDiagnosticsBtn" type="button" class="rounded-xl accent-bg px-3 py-1.5 font-bold">Run checks</button>
         </div>
-        <pre id="diagnosticsOutput" class="whitespace-pre-wrap break-words text-[11px] hud-muted">Checks device support, storage, network, microphone and app update status.</pre>
+        <pre id="diagnosticsOutput" class="whitespace-pre-wrap break-words text-xs hud-muted">Checks device support, storage, network, microphone and app update status.</pre>
       </section>
 
       <div class="flex gap-2">
@@ -506,11 +528,30 @@
     };
 
     const DEFAULT_TRIGGERS = {
-      verify: ['fact check', 'double check that', 'is that true', 'call bs on that', 'no way that'],
-      explain: ['tldr', 'long story short', 'what even is', 'what is that again', 'how does that work', 'i wonder'],
-      visual: ['pull up', 'pull that up', 'show me', 'what does', 'where is that', 'that clip where'],
-      lookup: ['difference between', 'versus', 'compare', "i'm blanking on", 'when did'],
+      verify: [
+        'fact check', 'double check that', 'is that true', 'call bs on that', 'no way that',
+        'verify that', 'is it true', 'are you sure', 'actually true', 'source on that'
+      ],
+      explain: [
+        'tldr', 'long story short', 'what even is', 'what is that again', 'how does that work', 'i wonder',
+        "what's", 'whats', 'what is', 'what was', 'what are', 'what were', 'what does', 'what did', 'what happened', 'what kind of',
+        "why's", 'whys', 'why is', 'why was', 'why are', 'why did', 'why does', 'why do', 'why would', 'how come',
+        "how's", 'hows', 'how is', 'how was', 'how did', 'how do', 'how many', 'how much', 'how long'
+      ],
+      visual: [
+        'pull up', 'pull that up', 'show me', 'what does', 'where is that', 'that clip where',
+        "where's", 'wheres', 'where is', 'where was', 'where are', 'where did', 'where do', 'where does', 'where can', 'where is that from'
+      ],
+      lookup: [
+        'difference between', 'versus', 'compare', "i'm blanking on", 'when did',
+        "who's", 'whos', 'who is', 'who was', 'who are', 'who were', 'who did', 'who made', 'who played', 'who wrote', 'who owns', 'who invented',
+        "when's", 'whens', 'when is', 'when was', 'when does', 'how long ago', 'what year', 'what date'
+      ],
     };
+
+    const SHORT_BROAD_PHRASES = new Set([
+      "what's", 'whats', "who's", 'whos', "where's", 'wheres', "when's", 'whens', "why's", 'whys', "how's", 'hows'
+    ]);
 
     function loadJSON(key, fallback) {
       try {
@@ -598,7 +639,6 @@
           } catch (e) { console.warn(e); }
         }
       }
-      // Refresh in-memory data if localStorage was empty and a recovery copy existed.
       settings = loadJSON(STORAGE_KEYS.settings, settings);
       listsData = loadJSON(STORAGE_KEYS.lists, listsData);
       historyData = loadJSON(STORAGE_KEYS.history, historyData);
@@ -687,7 +727,7 @@
 
       const keyStatus = document.getElementById('apiKeyStatus');
       keyStatus.textContent = settings.apiKey ? 'Gemini live' : 'Fallback mode';
-      keyStatus.className = 'text-[11px] font-semibold ' + (settings.apiKey ? 'text-emerald-500' : 'hud-muted');
+      keyStatus.className = 'text-xs font-semibold ' + (settings.apiKey ? 'text-emerald-500' : 'hud-muted');
 
       const wakeBtn = document.getElementById('wakeBadgeBtn');
       wakeBtn.classList.toggle('accent-text', Boolean(settings.wakeLock));
@@ -708,7 +748,7 @@
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById('nav-' + t);
         const active = t === tab;
-        btn.className = 'nav-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-[11px] border transition ' + (
+        btn.className = 'nav-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-xs border transition ' + (
           active ? 'font-bold accent-text accent-soft' : 'font-semibold hud-muted border-transparent'
         );
       });
@@ -717,7 +757,6 @@
       if (tab === 'history') renderHistory();
     }
 
-    // Speech Recognition Setup
     function initSpeech() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) {
@@ -882,11 +921,19 @@
     }
 
     function detectTrigger(line) {
-      const lower = line.toLowerCase();
+      const clean = String(line || '').trim();
+      const lower = clean.toLowerCase();
+      const wordCount = clean.split(/\s+/).filter(Boolean).length;
       const triggers = getAllTriggers();
       for (const [category, phrases] of Object.entries(triggers)) {
-        for (const phrase of phrases) {
-          if (lower.includes(phrase)) return { category, phrase };
+        const sorted = [...phrases].sort((a, b) => b.length - a.length);
+        for (const phrase of sorted) {
+          const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const pattern = new RegExp(`(^|[^a-z0-9'])${escaped}([^a-z0-9']|$)`, 'i');
+          if (pattern.test(lower)) {
+            if (SHORT_BROAD_PHRASES.has(phrase) && wordCount < 4) continue;
+            return { category, phrase };
+          }
         }
       }
       return null;
@@ -898,7 +945,7 @@
       const allPhrases = Object.values(triggers).flat().sort((a, b) => b.length - a.length);
       for (const p of allPhrases) {
         const escaped = p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        safe = safe.replace(new RegExp(`(${escaped})`, 'gi'), '<span class="trigger-pill">$1</span>');
+        safe = safe.replace(new RegExp(`(^|[^a-zA-Z0-9'])(${escaped})(?=$|[^a-zA-Z0-9'])`, 'gi'), '$1<span class="trigger-pill">$2</span>');
       }
       return safe;
     }
@@ -1025,7 +1072,8 @@
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
       const prompt = [
         'You are a silent research assistant. Return ONLY valid JSON with keys:',
-        'title (string), verdict (string), bullets (array of 3 concise strings), expanded (string), sourceLabel (string), sourceUrl (string), queryTerm (string).',
+        'title (string), verdict (string), bullets (array of 3 to 4 crisp, scannable bullet strings, max 16 words each), expanded (string), sourceLabel (string), sourceUrl (string), queryTerm (string).',
+        'Keep bullets factual and easy to glance at on a phone screen.',
         `Category: ${category}`,
         `Context: ${context}`,
         `Query: ${query}`,
@@ -1074,7 +1122,7 @@
           isError: false,
           title: parsed.title || query,
           verdict: parsed.verdict || category.toUpperCase(),
-          bullets: parsed.bullets.slice(0, 3),
+          bullets: parsed.bullets.slice(0, 4),
           expanded: parsed.expanded || parsed.bullets.join(' '),
           sourceLabel: parsed.sourceLabel || groundedTitle || 'Google Search',
           sourceUrl: parsed.sourceUrl || groundedUrl || `https://www.google.com/search?q=${encodeURIComponent(query)}`,
@@ -1134,15 +1182,18 @@
       }
       empty.classList.add('hidden');
 
-      feed.innerHTML = cards.map((card) => {
+      feed.innerHTML = cards.map((card, index) => {
+        const isLatest = index === 0;
+        const heroClass = isLatest ? 'hero-card' : '';
+
         if (card.loading) {
           return `
-            <article class="hud-card rounded-3xl p-4 space-y-2">
+            <article class="hud-card ${heroClass} rounded-3xl p-4 space-y-2">
               <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold uppercase accent-text">${escapeHtml(card.category)}</span>
-                <span class="text-[11px] hud-muted">${escapeHtml(card.time)}</span>
+                <span class="text-xs font-bold uppercase accent-text">${isLatest ? 'Last Triggered • ' : ''}${escapeHtml(card.category)}</span>
+                <span class="text-xs hud-muted">${escapeHtml(card.time)}</span>
               </div>
-              <p class="text-xs hud-muted">Searching: ${escapeHtml(card.query)}</p>
+              <p class="text-sm hud-muted">Searching: ${escapeHtml(card.query)}</p>
             </article>
           `;
         }
@@ -1153,18 +1204,18 @@
 
         const mediaStrip = settings.layout === 'visual' ? `
           <div class="flex flex-wrap gap-1.5 mb-2.5">
-            <a href="${escapeHtml(searchUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-xl accent-soft border text-[11px] font-bold">Web</a>
-            <a href="${escapeHtml(videoUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-xl hud-surface border text-[11px] font-bold hud-text">Video</a>
-            <a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-xl hud-surface border text-[11px] font-bold hud-text">Map</a>
+            <a href="${escapeHtml(searchUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-xl accent-soft border text-xs font-bold">Web</a>
+            <a href="${escapeHtml(videoUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-xl hud-surface border text-xs font-bold hud-text">Video</a>
+            <a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-xl hud-surface border text-xs font-bold hud-text">Map</a>
           </div>
         ` : '';
 
         const bulletsHtml = (card.bullets || [])
-          .map((b) => `<li class="flex items-start gap-2"><span class="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style="background:${card.isError ? '#f43f5e' : 'var(--accent)'}"></span><span>${escapeHtml(b)}</span></li>`)
+          .map((b) => `<li class="flex items-start gap-2.5"><span class="mt-2 w-2 h-2 rounded-full shrink-0" style="background:${card.isError ? '#f43f5e' : 'var(--accent)'}"></span><span>${escapeHtml(b)}</span></li>`)
           .join('');
 
         const expandedHtml = card.expandedOpen
-          ? `<div class="mt-2.5 pt-2.5 border-t hud-border text-xs hud-muted leading-relaxed break-words">${escapeHtml(card.expanded || '')}</div>`
+          ? `<div class="mt-3 pt-3 border-t hud-border text-sm hud-muted leading-relaxed break-words">${escapeHtml(card.expanded || '')}</div>`
           : '';
 
         const badgeClass = card.isError
@@ -1174,25 +1225,26 @@
         const cardBorderClass = card.isError ? 'border-rose-500/40' : '';
 
         return `
-          <article class="hud-card ${cardBorderClass} rounded-3xl p-4" data-card-id="${escapeHtml(card.id)}">
-            <div class="flex items-center justify-between gap-2 mb-1.5">
+          <article class="hud-card ${heroClass} ${cardBorderClass} rounded-3xl p-4" data-card-id="${escapeHtml(card.id)}">
+            <div class="flex items-center justify-between gap-2 mb-2">
               <div class="flex items-center gap-1.5 min-w-0">
-                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${badgeClass}">${escapeHtml(card.verdict || card.category)}</span>
-                <span class="text-[11px] hud-muted truncate">${escapeHtml(card.phrase || '')}</span>
+                ${isLatest ? '<span class="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full accent-bg shrink-0">Last Triggered</span>' : ''}
+                <span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded-full border ${badgeClass}">${escapeHtml(card.verdict || card.category)}</span>
+                <span class="text-xs hud-muted truncate">${escapeHtml(card.phrase || '')}</span>
               </div>
-              <span class="text-[11px] font-mono hud-muted shrink-0">${escapeHtml(card.time)}</span>
+              <span class="text-xs font-mono hud-muted shrink-0">${escapeHtml(card.time)}</span>
             </div>
 
-            <h3 class="text-sm font-extrabold hud-text mb-2">${escapeHtml(card.title)}</h3>
+            <h3 class="text-base font-extrabold hud-text mb-2">${escapeHtml(card.title)}</h3>
 
             ${mediaStrip}
 
-            <ul class="space-y-1 text-xs hud-text leading-relaxed">${bulletsHtml}</ul>
+            <ul class="card-bullets space-y-1.5 text-sm hud-text leading-relaxed">${bulletsHtml}</ul>
 
             ${expandedHtml}
 
             <div class="mt-3 pt-2.5 border-t hud-border flex items-center justify-between gap-2 text-xs">
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-3">
                 <button type="button" data-action="expand" data-id="${escapeHtml(card.id)}" class="card-action font-bold accent-text">${card.expandedOpen ? 'Less' : '+ More'}</button>
                 <button type="button" data-action="share" data-id="${escapeHtml(card.id)}" class="card-action font-semibold hud-muted hover:hud-text">Share</button>
               </div>
@@ -1210,7 +1262,7 @@
         return;
       }
       feed.innerHTML = currentSession.transcript.slice(-20).map((l) => (
-        `<p><span class="font-mono text-[10px] hud-muted mr-1.5">${escapeHtml(l.time)}</span>${highlightTriggers(l.text)}</p>`
+        `<p><span class="font-mono text-[11px] hud-muted mr-1.5">${escapeHtml(l.time)}</span>${highlightTriggers(l.text)}</p>`
       )).join('');
       feed.scrollTop = feed.scrollHeight;
     }
@@ -1227,7 +1279,7 @@
         list.innerHTML = '<p class="hud-muted text-center py-6">No transcript lines.</p>';
       } else {
         list.innerHTML = currentSession.transcript.map((l) => (
-          `<div class="p-2 rounded-xl hud-surface border"><span class="font-mono text-[10px] hud-muted mr-2">${escapeHtml(l.time)}</span>${highlightTriggers(l.text)}</div>`
+          `<div class="p-2 rounded-xl hud-surface border"><span class="font-mono text-[11px] hud-muted mr-2">${escapeHtml(l.time)}</span>${highlightTriggers(l.text)}</div>`
         )).join('');
       }
       renderShowNotesBox();
@@ -1321,7 +1373,7 @@
 
     function exportTranscriptTxt() {
       const content = [
-        `PocketHUD v5 — ${currentSession.dateStr}`,
+        `PocketHUD v6.1 — ${currentSession.dateStr}`,
         '',
         'TRANSCRIPT',
         ...currentSession.transcript.map((l) => `[${l.time}] ${l.text}`),
@@ -1341,7 +1393,6 @@
       showToast('Exported .txt file.', 'success');
     }
 
-    // Lists
     function addListItem(category, text) {
       const clean = String(text || '').trim();
       if (!clean || !listsData[category]) return;
@@ -1367,7 +1418,6 @@
       });
     }
 
-    // History
     function saveCurrentSessionToHistory(notify = true) {
       if (!currentSession.transcript.length && !currentSession.cards.length) {
         if (notify) showToast('Session is empty.', 'error');
@@ -1407,7 +1457,7 @@
           <div class="flex items-center justify-between gap-2">
             <div>
               <div class="text-xs font-extrabold hud-text">${escapeHtml(s.dateStr)}</div>
-              <div class="text-[11px] hud-muted">${(s.transcript || []).length} lines • ${(s.cards || []).filter((c) => !c.loading).length} cards</div>
+              <div class="text-xs hud-muted">${(s.transcript || []).length} lines • ${(s.cards || []).filter((c) => !c.loading).length} cards</div>
             </div>
             <div class="flex gap-1.5">
               <button type="button" data-load-sess="${escapeHtml(s.id)}" class="load-sess-btn px-3 py-1.5 rounded-xl accent-soft border text-xs font-bold">Open</button>
@@ -1418,16 +1468,15 @@
       `).join('');
     }
 
-    // Custom Triggers
     function renderCustomTriggers() {
       const wrap = document.getElementById('customTrigList');
       const items = settings.customTriggers || [];
       if (!items.length) {
-        wrap.innerHTML = '<span class="text-[11px] hud-muted">None added.</span>';
+        wrap.innerHTML = '<span class="text-xs hud-muted">None added.</span>';
         return;
       }
       wrap.innerHTML = items.map((t, i) => `
-        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full accent-soft border text-[11px] font-semibold">
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full accent-soft border text-xs font-semibold">
           ${escapeHtml(t.phrase)}
           <button type="button" data-trig-idx="${i}" class="del-trig-btn hover:text-rose-500"><i class="fa-solid fa-xmark"></i></button>
         </span>
@@ -1436,7 +1485,7 @@
 
     function buildBackupPayload() {
       return {
-        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.0.0',
+        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.1.0',
         exportedAt: new Date().toISOString(),
         data: {
           settings: { ...settings, apiKey: '' },
@@ -1496,7 +1545,7 @@
     async function runDiagnostics() {
       const out = document.getElementById('diagnosticsOutput');
       const checks = [
-        `App: PocketHUD 6.0.0`,
+        `App: PocketHUD 6.1.0`,
         `Browser: ${navigator.userAgent}`,
         `Online: ${navigator.onLine ? 'Yes' : 'No'}`,
         `Secure context: ${window.isSecureContext ? 'Yes' : 'No (microphone/PWA features may be limited)'}`,
@@ -1513,7 +1562,6 @@
       out.textContent = checks.join('\n');
     }
 
-    // Event Wiring
     function bindEvents() {
       document.getElementById('toggleMicBtn').addEventListener('click', toggleListening);
       document.getElementById('muteBtn').addEventListener('click', toggleMute);
