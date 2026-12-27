@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6.4.1</title>
+  <title>PocketHUD v6.4.2</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -238,7 +238,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.4.1</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.4.2</span>
             </div>
             <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
@@ -1054,6 +1054,20 @@
       }
     }
 
+    function hasExplicitAppearanceIntent(query, category = '') {
+      const q = String(query || '').trim();
+      if (category === 'visual' && !/\b(where is|where was|where are|where did)\b/i.test(q)) {
+        return true;
+      }
+      const visualPatterns = [
+        /\b(what|how)\s+(does|do|did|would)\s+.+?\s+look(s)?\s+like\b/i,
+        /\b(appearance|uniform|outfit|costume|armor|design|colors?|skin|plumage|fur)\b/i,
+        /\b(photo|picture|image|portrait|screenshot|mugshot)\s+of\b/i,
+        /\b(show me|pull up|pull that up)\b/i,
+      ];
+      return visualPatterns.some((re) => re.test(q));
+    }
+
     function guessVisualSubject(query) {
       const q = String(query || '').trim();
       const lookMatch = q.match(/what does (?:a |an |the )?(.+?) look like/i);
@@ -1064,7 +1078,7 @@
     }
 
     function guessImageKind(query) {
-      return /\b(anime|manga|character|vtuber|clevatess|shonen|isekai)\b/i.test(String(query || '')) ? 'anime' : 'general';
+      return /\b(anime|manga|character|vtuber|clevatess|shonen|isekai|teen titans)\b/i.test(String(query || '')) ? 'anime' : 'general';
     }
 
     async function fetchWikiSummaryByTitle(title) {
@@ -1158,7 +1172,7 @@
       return `Previous question: ${parentCard.query}\nPrevious TLDR: ${parentCard.verdict}\nPrevious bullets: ${bullets}\nDetails: ${extra}`;
     }
 
-    function buildFallbackCard(query, category, parentCard = null) {
+    async function buildFallbackCard(query, category, parentCard = null) {
       const encoded = encodeURIComponent(query);
       const labelMap = {
         verify: 'Fact Check',
@@ -1174,6 +1188,12 @@
       if (parentCard) {
         baseBullets.unshift(`Follow-up anchored to: "${(parentCard.title || parentCard.query).slice(0, 56)}".`);
       }
+
+      const wantsImage = hasExplicitAppearanceIntent(query, category);
+      const imageQuery = wantsImage ? guessVisualSubject(query) : '';
+      const imageKind = wantsImage ? guessImageKind(query) : 'none';
+      const imageUrl = imageQuery ? await resolveCardImage(imageQuery, imageKind, query) : '';
+
       return {
         isError: false,
         title: query.slice(0, 72),
@@ -1183,9 +1203,9 @@
         sourceLabel: 'Search Results',
         sourceUrl: `https://www.google.com/search?q=${encoded}`,
         queryTerm: query,
-        imageQuery: guessVisualSubject(query),
-        imageKind: guessImageKind(query),
-        imageUrl: '',
+        imageQuery,
+        imageKind,
+        imageUrl,
       };
     }
 
@@ -1216,15 +1236,14 @@
       const apiKey = (settings.apiKey || '').trim();
       if (!navigator.onLine) return buildApiErrorCard(query, category, 'OFFLINE', 'You are offline. Your transcript remains saved; reconnect to use Gemini.');
       if (!apiKey) {
-        const fb = buildFallbackCard(query, category, parentCard);
-        if (fb.imageQuery) fb.imageUrl = await resolveCardImage(fb.imageQuery, fb.imageKind, query);
-        return fb;
+        return buildFallbackCard(query, category, parentCard);
       }
 
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
       const promptParts = [
         'You are a silent research assistant. Return ONLY valid JSON with keys:',
-        'title (string), verdict (string), bullets (array of 3 to 4 crisp, scannable bullet strings, max 16 words each), expanded (string), sourceLabel (string), sourceUrl (string), queryTerm (string), imageQuery (string: clean subject/character/title for image lookup, or empty string "" if abstract), imageKind ("general" | "anime" | "none").',
+        'title (string), verdict (string), bullets (array of 3 to 4 crisp, scannable bullet strings, max 16 words each), expanded (string), sourceLabel (string), sourceUrl (string), queryTerm (string), imageQuery (string), imageKind ("general" | "anime" | "none").',
+        'Set imageQuery to a non-empty string ONLY if the user is explicitly asking about visual appearance (e.g., "what does X look like", outfit/design/photo); otherwise ALWAYS return imageQuery: "" and imageKind: "none".',
         'Keep bullets factual and easy to glance at on a phone screen.',
         `Category: ${category}`,
       ];
@@ -1274,10 +1293,14 @@
         const chunks = data?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
         const groundedUrl = chunks.find((c) => c?.web?.uri)?.web?.uri || '';
         const groundedTitle = chunks.find((c) => c?.web?.title)?.web?.title || '';
-        const imageKind = ['general', 'anime', 'none'].includes(parsed.imageKind)
-          ? parsed.imageKind
-          : guessImageKind(query);
-        const imageQuery = (parsed.imageQuery || guessVisualSubject(query) || '').trim();
+
+        const wantsImage =
+          parsed.imageKind !== 'none' &&
+          hasExplicitAppearanceIntent(query, category);
+        const imageQuery = wantsImage ? String(parsed.imageQuery || '').trim() : '';
+        const imageKind = wantsImage
+          ? (['general', 'anime'].includes(parsed.imageKind) ? parsed.imageKind : guessImageKind(query))
+          : 'none';
         const imageUrl = imageQuery ? await resolveCardImage(imageQuery, imageKind, query) : '';
 
         return {
@@ -1667,7 +1690,7 @@
 
     function exportTranscriptTxt() {
       const content = [
-        `PocketHUD v6.4.1 — ${currentSession.dateStr}`,
+        `PocketHUD v6.4.2 — ${currentSession.dateStr}`,
         '',
         'TRANSCRIPT',
         ...currentSession.transcript.map((l) => `[${l.time}] ${l.text}`),
@@ -1757,7 +1780,7 @@
 
     function buildBackupPayload() {
       return {
-        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.4.1',
+        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.4.2',
         exportedAt: new Date().toISOString(),
         data: {
           settings: { ...settings, apiKey: '' },
@@ -1809,7 +1832,7 @@
     async function runDiagnostics() {
       const out = document.getElementById('diagnosticsOutput');
       const checks = [
-        `App: PocketHUD 6.4.1`,
+        `App: PocketHUD 6.4.2`,
         `Browser: ${navigator.userAgent}`,
         `Online: ${navigator.onLine ? 'Yes' : 'No'}`,
         `Secure context: ${window.isSecureContext ? 'Yes' : 'No (microphone/PWA features may be limited)'}`,
