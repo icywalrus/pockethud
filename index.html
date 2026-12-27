@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6.2</title>
+  <title>PocketHUD v6.3</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -121,9 +121,9 @@
       box-shadow: 0 16px 38px -14px rgba(14, 165, 233, 0.28);
     }
     .hud-card.hero-card h3 {
-      font-size: 1.35rem;
-      line-height: 1.3;
-      margin-bottom: 10px;
+      font-size: 0.85rem;
+      line-height: 1.35;
+      margin-bottom: 0;
     }
     .hud-card.hero-card .card-bullets {
       font-size: 1.08rem;
@@ -223,7 +223,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.2.0</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.3.0</span>
             </div>
             <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
@@ -300,15 +300,8 @@
         </div>
       </div>
 
-      <div class="flex flex-wrap gap-1.5">
-        <button type="button" data-chip="Fact check: is that true that octopuses have three hearts" class="chip-btn px-3 py-1.5 rounded-2xl hud-card text-xs font-semibold active:scale-95 transition">Fact check</button>
-        <button type="button" data-chip="Who's the inventor of the transistor and why does it matter?" class="chip-btn px-3 py-1.5 rounded-2xl hud-card text-xs font-semibold active:scale-95 transition">Who / Why</button>
-        <button type="button" data-chip="Where's the deepest point in the ocean and when was it reached?" class="chip-btn px-3 py-1.5 rounded-2xl hud-card text-xs font-semibold active:scale-95 transition">Where / When</button>
-        <button type="button" data-chip="What's the difference between WebGPU and Vulkan?" class="chip-btn px-3 py-1.5 rounded-2xl hud-card text-xs font-semibold active:scale-95 transition">Compare</button>
-      </div>
-
       <div id="emptyState" class="py-10 text-center hud-card rounded-3xl px-4">
-        <p id="emptyStateText" class="text-sm font-semibold hud-muted">No cards yet. Say a who/what/where/when/why question or tap a chip.</p>
+        <p id="emptyStateText" class="text-sm font-semibold hud-muted">No cards yet. Ask a who/what/where/when/why question or use Send Line.</p>
       </div>
 
       <div id="cardFeed" class="space-y-3"></div>
@@ -1219,15 +1212,16 @@
 
         return `
           <article class="hud-card ${heroClass} ${popClass} ${cardBorderClass} rounded-3xl p-4" data-card-id="${escapeHtml(card.id)}">
-            <div class="flex items-center justify-between gap-2 mb-2">
-              <div class="flex items-center gap-2 min-w-0">
-                ${isLatest ? '<span class="text-xs font-extrabold uppercase px-2.5 py-1 rounded-full accent-bg shrink-0">Last Triggered</span>' : ''}
-                <span class="text-xs hud-muted truncate">${escapeHtml(card.phrase || '')}</span>
+            <div class="hud-surface border rounded-2xl px-3 py-2 mb-3.5 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  ${isLatest ? '<span class="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full accent-bg shrink-0">Last Triggered</span>' : ''}
+                  <span class="text-xs hud-muted truncate">${escapeHtml(card.phrase || '')}</span>
+                </div>
+                <span class="text-xs font-mono hud-muted shrink-0">${escapeHtml(card.time)}</span>
               </div>
-              <span class="text-xs font-mono hud-muted shrink-0">${escapeHtml(card.time)}</span>
+              <h3 class="text-xs font-medium hud-muted leading-snug">${escapeHtml(card.title)}</h3>
             </div>
-
-            <h3 class="text-base font-extrabold hud-text mb-2">${escapeHtml(card.title)}</h3>
 
             <div class="mb-3">
               <span class="inline-block w-fit max-w-full whitespace-normal break-words text-sm sm:text-base font-bold leading-snug px-3.5 py-1.5 rounded-2xl border ${badgeClass}">
@@ -1371,7 +1365,7 @@
 
     function exportTranscriptTxt() {
       const content = [
-        `PocketHUD v6.2 — ${currentSession.dateStr}`,
+        `PocketHUD v6.3 — ${currentSession.dateStr}`,
         '',
         'TRANSCRIPT',
         ...currentSession.transcript.map((l) => `[${l.time}] ${l.text}`),
@@ -1458,7 +1452,7 @@
 
     function buildBackupPayload() {
       return {
-        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.2.0',
+        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.3.0',
         exportedAt: new Date().toISOString(),
         data: {
           settings: { ...settings, apiKey: '' },
@@ -1509,7 +1503,7 @@
     async function runDiagnostics() {
       const out = document.getElementById('diagnosticsOutput');
       const checks = [
-        `App: PocketHUD 6.2.0`,
+        `App: PocketHUD 6.3.0`,
         `Browser: ${navigator.userAgent}`,
         `Online: ${navigator.onLine ? 'Yes' : 'No'}`,
         `Secure context: ${window.isSecureContext ? 'Yes' : 'No (microphone/PWA features may be limited)'}`,
@@ -1553,15 +1547,6 @@
       });
       document.getElementById('simSpeechInput').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') document.getElementById('sendSimSpeechBtn').click();
-      });
-
-      document.querySelectorAll('.chip-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const sample = btn.dataset.chip;
-          ingestTranscriptLine(sample);
-          const match = detectTrigger(sample);
-          triggerLookup(sample, match ? match.category : 'explain', match ? match.phrase : 'chip');
-        });
       });
 
       document.querySelectorAll('.nav-btn').forEach((btn) => {
