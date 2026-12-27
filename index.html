@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6.3</title>
+  <title>PocketHUD v6.3.1</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -126,11 +126,11 @@
       margin-bottom: 0;
     }
     .hud-card.hero-card .card-bullets {
-      font-size: 1.08rem;
-      line-height: 1.6;
+      font-size: 0.875rem;
+      line-height: 1.42;
     }
     .hud-card.hero-card .card-bullets li {
-      margin-bottom: 8px;
+      margin-bottom: 4px;
     }
 
     /* Animations */
@@ -223,7 +223,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.3.0</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.3.1</span>
             </div>
             <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
@@ -1197,7 +1197,7 @@
         ` : '';
 
         const bulletsHtml = (card.bullets || [])
-          .map((b) => `<li class="flex items-start gap-2.5"><span class="mt-2 w-2 h-2 rounded-full shrink-0" style="background:${card.isError ? '#f43f5e' : 'var(--accent)'}"></span><span>${escapeHtml(b)}</span></li>`)
+          .map((b) => `<li class="flex items-start gap-2"><span class="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style="background:${card.isError ? '#f43f5e' : 'var(--accent)'}"></span><span>${escapeHtml(b)}</span></li>`)
           .join('');
 
         const expandedHtml = card.expandedOpen
@@ -1223,15 +1223,16 @@
               <h3 class="text-xs font-medium hud-muted leading-snug">${escapeHtml(card.title)}</h3>
             </div>
 
-            <div class="mb-3">
-              <span class="inline-block w-fit max-w-full whitespace-normal break-words text-sm sm:text-base font-bold leading-snug px-3.5 py-1.5 rounded-2xl border ${badgeClass}">
+            <div class="mb-3 rounded-2xl border px-4 py-2.5 ${badgeClass}">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider opacity-75 mb-0.5">TLDR</div>
+              <div class="whitespace-normal break-words text-base sm:text-lg font-extrabold leading-snug">
                 ${escapeHtml(card.verdict || card.category)}
-              </span>
+              </div>
             </div>
 
             ${mediaStrip}
 
-            <ul class="card-bullets space-y-1.5 text-sm hud-text leading-relaxed">${bulletsHtml}</ul>
+            <ul class="card-bullets space-y-1 text-xs hud-muted leading-snug">${bulletsHtml}</ul>
 
             ${expandedHtml}
 
@@ -1365,7 +1366,7 @@
 
     function exportTranscriptTxt() {
       const content = [
-        `PocketHUD v6.3 — ${currentSession.dateStr}`,
+        `PocketHUD v6.3.1 — ${currentSession.dateStr}`,
         '',
         'TRANSCRIPT',
         ...currentSession.transcript.map((l) => `[${l.time}] ${l.text}`),
@@ -1452,7 +1453,7 @@
 
     function buildBackupPayload() {
       return {
-        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.3.0',
+        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.3.1',
         exportedAt: new Date().toISOString(),
         data: {
           settings: { ...settings, apiKey: '' },
@@ -1503,7 +1504,7 @@
     async function runDiagnostics() {
       const out = document.getElementById('diagnosticsOutput');
       const checks = [
-        `App: PocketHUD 6.3.0`,
+        `App: PocketHUD 6.3.1`,
         `Browser: ${navigator.userAgent}`,
         `Online: ${navigator.onLine ? 'Yes' : 'No'}`,
         `Secure context: ${window.isSecureContext ? 'Yes' : 'No (microphone/PWA features may be limited)'}`,
