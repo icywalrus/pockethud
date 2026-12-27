@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6.3.1</title>
+  <title>PocketHUD v6.4.0</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -114,8 +114,8 @@
 
     /* Bigger, clearer Last Triggered spotlight card */
     .hud-card.hero-card {
-      min-height: 230px;
-      padding: 22px 24px;
+      min-height: 220px;
+      padding: 20px 22px;
       border-width: 2px;
       border-color: var(--accent-border);
       box-shadow: 0 16px 38px -14px rgba(14, 165, 233, 0.28);
@@ -131,6 +131,12 @@
     }
     .hud-card.hero-card .card-bullets li {
       margin-bottom: 4px;
+    }
+
+    /* Chained follow-up sub-card styling */
+    .chain-card {
+      border-left: 4px solid var(--accent);
+      margin-left: 8px;
     }
 
     /* Animations */
@@ -165,9 +171,18 @@
       animation: cardPopIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
+    @keyframes sheetSlideUp {
+      from { transform: translateY(100%); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .sheet-animate {
+      animation: sheetSlideUp 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .hud-spinner,
-      .card-pop-ready {
+      .card-pop-ready,
+      .sheet-animate {
         animation: none;
       }
     }
@@ -223,7 +238,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.3.1</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.4.0</span>
             </div>
             <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
@@ -270,7 +285,7 @@
           <span id="cooldownBadge" class="hidden text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border shrink-0"></span>
         </div>
         <div class="flex gap-1.5">
-          <input id="simSpeechInput" type="text" placeholder="Test speech (e.g. Who's the director of Dune?)" class="flex-1 min-w-0 hud-surface border rounded-xl px-2.5 py-1.5 text-xs hud-text focus:outline-none" />
+          <input id="simSpeechInput" type="text" placeholder="Test speech (e.g. What does a chickadee look like?)" class="flex-1 min-w-0 hud-surface border rounded-xl px-2.5 py-1.5 text-xs hud-text focus:outline-none" />
           <button id="sendSimSpeechBtn" type="button" class="px-3 py-1.5 rounded-xl accent-bg text-xs font-bold active:scale-95 transition shrink-0">Send Line</button>
         </div>
       </div>
@@ -384,6 +399,47 @@
     </div>
   </div>
 
+  <!-- Edit & Requery Modal -->
+  <div id="editModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+    <div class="w-full max-w-md hud-card rounded-3xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold hud-text">Edit &amp; Requery</h3>
+        <button id="closeEditBtn" type="button" class="hud-muted p-1"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-xs hud-muted">Fix a typo or rephrase the question. Replaces the card in place.</p>
+      <textarea id="editInput" rows="3" class="w-full hud-surface border rounded-2xl p-3 text-xs hud-text focus:outline-none resize-none"></textarea>
+      <div class="flex gap-2">
+        <button id="cancelEditBtn" type="button" class="flex-1 py-2.5 rounded-2xl hud-surface border text-xs font-semibold hud-muted">Cancel</button>
+        <button id="submitEditBtn" type="button" class="flex-1 py-2.5 rounded-2xl accent-bg text-xs font-bold">Update Card</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Follow-Up Slide-Up Sheet -->
+  <div id="followUpSheet" class="hidden fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 backdrop-blur-sm">
+    <div class="w-full max-w-2xl hud-card rounded-t-3xl p-4 pb-6 space-y-3 sheet-animate">
+      <div class="w-10 h-1 rounded-full mx-auto bg-slate-400/40"></div>
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 class="text-sm font-extrabold hud-text">Follow Up</h3>
+          <p id="followUpParentLabel" class="text-xs hud-muted truncate">Chained from previous card</p>
+        </div>
+        <button id="closeFollowUpBtn" type="button" class="hud-muted p-1 shrink-0"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" data-preset="Explain that simpler in plain language." class="follow-preset px-3 py-1.5 rounded-2xl accent-soft border text-xs font-bold active:scale-95 transition">Explain simpler</button>
+        <button type="button" data-preset="Fact check the main claim from that answer." class="follow-preset px-3 py-1.5 rounded-2xl accent-soft border text-xs font-bold active:scale-95 transition">Fact check this</button>
+        <button type="button" data-preset="Give one clear real-world example of that." class="follow-preset px-3 py-1.5 rounded-2xl accent-soft border text-xs font-bold active:scale-95 transition">Give an example</button>
+      </div>
+
+      <div class="flex gap-1.5">
+        <input id="followUpInput" type="text" placeholder="Ask a follow-up question..." class="flex-1 min-w-0 hud-surface border rounded-xl px-3 py-2 text-xs hud-text focus:outline-none" />
+        <button id="submitFollowUpBtn" type="button" class="px-4 py-2 rounded-xl accent-bg text-xs font-bold active:scale-95 transition shrink-0">Ask</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Settings Modal -->
   <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-sm">
     <div class="w-full max-w-md max-h-[88vh] overflow-y-auto hud-card rounded-3xl p-4 space-y-4">
@@ -481,7 +537,7 @@
       </div>
 
       <section class="hud-surface border rounded-2xl p-3 space-y-2 text-xs">
-        <div class="font-bold hud-text">Backup & Restore</div>
+        <div class="font-bold hud-text">Backup &amp; Restore</div>
         <p class="hud-muted">Export a copy before changing devices or clearing browser data. API keys are never included in backups.</p>
         <div class="grid grid-cols-2 gap-2">
           <button id="exportJsonBtn" type="button" class="rounded-xl border hud-card px-3 py-2 font-bold">Export JSON</button>
@@ -527,7 +583,7 @@
         "how's", 'hows', 'how is', 'how was', 'how did', 'how do', 'how many', 'how much', 'how long'
       ],
       visual: [
-        'pull up', 'pull that up', 'show me', 'what does', 'where is that', 'that clip where',
+        'pull up', 'pull that up', 'show me', 'look like', 'what does', 'where is that', 'that clip where',
         "where's", 'wheres', 'where is', 'where was', 'where are', 'where did', 'where do', 'where does', 'where can', 'where is that from'
       ],
       lookup: [
@@ -615,6 +671,8 @@
     let toastTimer = null;
     let justReadyCardId = null;
     let readyAnimTimer = null;
+    let activeEditCardId = null;
+    let activeFollowUpParentId = null;
 
     async function initializeRecoveryStorage() {
       const keys = Object.values(STORAGE_KEYS);
@@ -996,7 +1054,37 @@
       }
     }
 
-    function buildFallbackCard(query, category) {
+    function guessVisualSubject(query) {
+      const q = String(query || '').trim();
+      const lookMatch = q.match(/what does (?:a |an |the )?(.+?) look like/i);
+      if (lookMatch && lookMatch[1]) return lookMatch[1].trim();
+      const showMatch = q.match(/(?:show me|pull up|picture of|photo of) (?:a |an |the )?(.+)/i);
+      if (showMatch && showMatch[1]) return showMatch[1].replace(/[?!.]+$/, '').trim();
+      return '';
+    }
+
+    async function fetchWikiImage(subject) {
+      const clean = String(subject || '').trim();
+      if (!clean || !navigator.onLine) return '';
+      try {
+        const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(clean)}`;
+        const res = await fetchWithTimeout(url, {}, 8000);
+        if (!res.ok) return '';
+        const data = await res.json();
+        return (data.thumbnail && data.thumbnail.source) || (data.originalimage && data.originalimage.source) || '';
+      } catch {
+        return '';
+      }
+    }
+
+    function buildParentSummary(parentCard) {
+      if (!parentCard) return '';
+      const bullets = (parentCard.bullets || []).join(' | ');
+      const extra = (parentCard.expanded || '').slice(0, 220);
+      return `Previous question: ${parentCard.query}\nPrevious TLDR: ${parentCard.verdict}\nPrevious bullets: ${bullets}\nDetails: ${extra}`;
+    }
+
+    function buildFallbackCard(query, category, parentCard = null) {
       const encoded = encodeURIComponent(query);
       const labelMap = {
         verify: 'Fact Check',
@@ -1004,19 +1092,25 @@
         visual: 'Media',
         lookup: 'Comparison',
       };
+      const baseBullets = [
+        'No Gemini API key configured; showing local fallback card.',
+        'Open Settings and save a Gemini API key for grounded answers.',
+        'Use the search, video, or map links to verify details.',
+      ];
+      if (parentCard) {
+        baseBullets.unshift(`Follow-up anchored to: "${(parentCard.title || parentCard.query).slice(0, 56)}".`);
+      }
       return {
         isError: false,
         title: query.slice(0, 72),
         verdict: labelMap[category] || 'Fallback',
-        bullets: [
-          'No Gemini API key configured; showing local fallback card.',
-          'Open Settings and save a Gemini API key for grounded answers.',
-          'Use the search, video, or map links to verify details.',
-        ],
+        bullets: baseBullets.slice(0, 4),
         expanded: `Context captured from session: "${getRecentContext(3) || query}". Add a Gemini API key in Settings to enable grounded web synthesis and automatic recap generation.`,
         sourceLabel: 'Search Results',
         sourceUrl: `https://www.google.com/search?q=${encoded}`,
         queryTerm: query,
+        imageQuery: guessVisualSubject(query),
+        imageUrl: '',
       };
     }
 
@@ -1037,25 +1131,35 @@
         sourceLabel: 'Search Fallback',
         sourceUrl: `https://www.google.com/search?q=${encoded}`,
         queryTerm: query,
+        imageQuery: '',
+        imageUrl: '',
       };
     }
 
-    async function fetchGeminiCard(query, category, context) {
+    async function fetchGeminiCard(query, category, context, parentCard = null) {
       const apiKey = (settings.apiKey || '').trim();
       if (!navigator.onLine) return buildApiErrorCard(query, category, 'OFFLINE', 'You are offline. Your transcript remains saved; reconnect to use Gemini.');
       if (!apiKey) {
-        return buildFallbackCard(query, category);
+        const fb = buildFallbackCard(query, category, parentCard);
+        if (fb.imageQuery) fb.imageUrl = await fetchWikiImage(fb.imageQuery);
+        return fb;
       }
 
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const prompt = [
+      const promptParts = [
         'You are a silent research assistant. Return ONLY valid JSON with keys:',
-        'title (string), verdict (string), bullets (array of 3 to 4 crisp, scannable bullet strings, max 16 words each), expanded (string), sourceLabel (string), sourceUrl (string), queryTerm (string).',
+        'title (string), verdict (string), bullets (array of 3 to 4 crisp, scannable bullet strings, max 16 words each), expanded (string), sourceLabel (string), sourceUrl (string), queryTerm (string), imageQuery (string: exact Wikipedia article title ONLY if the question is about a concrete visual subject like an animal, plant, landmark, object, or person; otherwise empty string "").',
         'Keep bullets factual and easy to glance at on a phone screen.',
         `Category: ${category}`,
-        `Context: ${context}`,
-        `Query: ${query}`,
-      ].join('\n');
+      ];
+      if (parentCard) {
+        promptParts.push('--- PRIOR CARD CONTEXT (answer the follow-up with this in mind) ---');
+        promptParts.push(buildParentSummary(parentCard));
+      } else {
+        promptParts.push(`Context: ${context}`);
+      }
+      promptParts.push(`Query: ${query}`);
+      const prompt = promptParts.join('\n');
 
       let res;
       let rawText = '';
@@ -1065,7 +1169,6 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
-            //tools: [{ google_search: {} }],
           }),
         });
         rawText = await res.text();
@@ -1095,6 +1198,8 @@
         const chunks = data?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
         const groundedUrl = chunks.find((c) => c?.web?.uri)?.web?.uri || '';
         const groundedTitle = chunks.find((c) => c?.web?.title)?.web?.title || '';
+        const imageQuery = (parsed.imageQuery || guessVisualSubject(query) || '').trim();
+        const imageUrl = imageQuery ? await fetchWikiImage(imageQuery) : '';
 
         return {
           isError: false,
@@ -1105,6 +1210,8 @@
           sourceLabel: parsed.sourceLabel || groundedTitle || 'Google Search',
           sourceUrl: parsed.sourceUrl || groundedUrl || `https://www.google.com/search?q=${encodeURIComponent(query)}`,
           queryTerm: parsed.queryTerm || query,
+          imageQuery,
+          imageUrl,
         };
       } catch (parseErr) {
         const msg = parseErr && parseErr.message ? parseErr.message : 'Invalid JSON from Gemini';
@@ -1113,9 +1220,18 @@
       }
     }
 
-    async function triggerLookup(query, category = 'explain', phrase = 'manual') {
-      startCooldownTimer();
+    function flashCardReady(cardId) {
+      justReadyCardId = cardId;
+      if (readyAnimTimer) clearTimeout(readyAnimTimer);
+      readyAnimTimer = setTimeout(() => { justReadyCardId = null; }, 450);
+    }
+
+    async function triggerLookup(query, category = 'explain', phrase = 'manual', options = {}) {
+      const { parentCard = null, bypassCooldown = false } = options;
+      if (!bypassCooldown) startCooldownTimer();
+
       const cardId = 'card_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const chainStep = parentCard ? (Number(parentCard.chainStep || 1) + 1) : 1;
       const pendingCard = {
         id: cardId,
         loading: true,
@@ -1125,6 +1241,12 @@
         query,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         expandedOpen: false,
+        edited: false,
+        parentCardId: parentCard ? parentCard.id : null,
+        parentTitle: parentCard ? (parentCard.title || parentCard.query).slice(0, 52) : '',
+        chainStep,
+        imageUrl: '',
+        imageQuery: '',
       };
       currentSession.cards.unshift(pendingCard);
       persistSession();
@@ -1133,7 +1255,7 @@
       buzz([20]);
 
       const context = getRecentContext(4);
-      const result = await fetchGeminiCard(query, category, context);
+      const result = await fetchGeminiCard(query, category, context, parentCard);
 
       const idx = currentSession.cards.findIndex((c) => c.id === cardId);
       if (idx !== -1) {
@@ -1143,13 +1265,92 @@
           ...result,
         };
       }
-      justReadyCardId = cardId;
-      if (readyAnimTimer) clearTimeout(readyAnimTimer);
-      readyAnimTimer = setTimeout(() => { justReadyCardId = null; }, 450);
-
+      flashCardReady(cardId);
       persistSession();
       renderCards();
       saveCurrentSessionToHistory(false);
+    }
+
+    async function editAndRequeryCard(cardId, newQuery) {
+      const idx = currentSession.cards.findIndex((c) => c.id === cardId);
+      if (idx === -1) return;
+      const existing = currentSession.cards[idx];
+      const match = detectTrigger(newQuery);
+      const category = match ? match.category : existing.category;
+      const parentCard = existing.parentCardId
+        ? currentSession.cards.find((c) => c.id === existing.parentCardId) || null
+        : null;
+
+      currentSession.cards[idx] = {
+        ...existing,
+        loading: true,
+        query: newQuery,
+        category,
+        edited: true,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      };
+      persistSession();
+      renderCards();
+      buzz([20]);
+
+      const context = getRecentContext(4);
+      const result = await fetchGeminiCard(newQuery, category, context, parentCard);
+
+      const updatedIdx = currentSession.cards.findIndex((c) => c.id === cardId);
+      if (updatedIdx !== -1) {
+        currentSession.cards[updatedIdx] = {
+          ...currentSession.cards[updatedIdx],
+          loading: false,
+          ...result,
+        };
+      }
+      flashCardReady(cardId);
+      persistSession();
+      renderCards();
+      saveCurrentSessionToHistory(false);
+    }
+
+    function openEditModal(cardId) {
+      const card = currentSession.cards.find((c) => c.id === cardId);
+      if (!card) return;
+      activeEditCardId = cardId;
+      const input = document.getElementById('editInput');
+      input.value = card.query || card.title || '';
+      document.getElementById('editModal').classList.remove('hidden');
+      input.focus();
+    }
+
+    function closeEditModal() {
+      activeEditCardId = null;
+      document.getElementById('editModal').classList.add('hidden');
+    }
+
+    function openFollowUpSheet(cardId) {
+      const card = currentSession.cards.find((c) => c.id === cardId);
+      if (!card) return;
+      activeFollowUpParentId = cardId;
+      document.getElementById('followUpParentLabel').textContent = `Chained from: ${(card.title || card.query).slice(0, 60)}`;
+      document.getElementById('followUpInput').value = '';
+      document.getElementById('followUpSheet').classList.remove('hidden');
+      document.getElementById('followUpInput').focus();
+    }
+
+    function closeFollowUpSheet() {
+      activeFollowUpParentId = null;
+      document.getElementById('followUpSheet').classList.add('hidden');
+    }
+
+    async function submitFollowUp(questionText) {
+      const clean = String(questionText || '').trim();
+      if (!clean || !activeFollowUpParentId) return;
+      const parentCard = currentSession.cards.find((c) => c.id === activeFollowUpParentId);
+      closeFollowUpSheet();
+      if (!parentCard) return;
+      const match = detectTrigger(clean);
+      await triggerLookup(clean, match ? match.category : 'explain', 'follow-up', {
+        parentCard,
+        bypassCooldown: true,
+      });
     }
 
     function renderCards() {
@@ -1168,12 +1369,13 @@
         const isLatest = index === 0;
         const heroClass = isLatest ? 'hero-card' : '';
         const popClass = card.id === justReadyCardId ? 'card-pop-ready' : '';
+        const chainClass = card.parentCardId ? 'chain-card' : '';
 
         if (card.loading) {
           return `
-            <article class="hud-card ${heroClass} rounded-3xl p-4 space-y-2.5">
+            <article class="hud-card ${heroClass} ${chainClass} rounded-3xl p-4 space-y-2.5">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase accent-text">${isLatest ? 'Last Triggered • ' : ''}${escapeHtml(card.category)}</span>
+                <span class="text-xs font-bold uppercase accent-text">${isLatest ? 'Last Triggered • ' : ''}${card.edited ? 'Updating • ' : ''}${escapeHtml(card.category)}</span>
                 <span class="text-xs hud-muted">${escapeHtml(card.time)}</span>
               </div>
               <div class="flex items-center gap-2.5 text-sm hud-muted">
@@ -1196,6 +1398,10 @@
           </div>
         ` : '';
 
+        const imageHtml = card.imageUrl
+          ? `<img src="${escapeHtml(card.imageUrl)}" alt="${escapeHtml(card.imageQuery || card.title)}" loading="lazy" onerror="this.remove()" class="w-full max-h-56 object-cover rounded-2xl mb-3 border hud-border" />`
+          : '';
+
         const bulletsHtml = (card.bullets || [])
           .map((b) => `<li class="flex items-start gap-2"><span class="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style="background:${card.isError ? '#f43f5e' : 'var(--accent)'}"></span><span>${escapeHtml(b)}</span></li>`)
           .join('');
@@ -1210,16 +1416,26 @@
 
         const cardBorderClass = card.isError ? 'border-rose-500/40' : '';
 
+        const chainMetaHtml = card.parentCardId
+          ? `<div class="text-[11px] font-semibold accent-text truncate"><i class="fa-solid fa-turn-up fa-rotate-90 mr-1"></i>Chain #${escapeHtml(card.chainStep || 2)} • Follow-up to: ${escapeHtml(card.parentTitle || 'previous card')}</div>`
+          : '';
+
+        const editBtnHtml = isLatest
+          ? `<button type="button" data-action="edit" data-id="${escapeHtml(card.id)}" class="card-action font-semibold hud-muted hover:hud-text">Edit</button>`
+          : '';
+
         return `
-          <article class="hud-card ${heroClass} ${popClass} ${cardBorderClass} rounded-3xl p-4" data-card-id="${escapeHtml(card.id)}">
+          <article class="hud-card ${heroClass} ${popClass} ${chainClass} ${cardBorderClass} rounded-3xl p-4" data-card-id="${escapeHtml(card.id)}">
             <div class="hud-surface border rounded-2xl px-3 py-2 mb-3.5 space-y-1">
               <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 min-w-0">
+                <div class="flex items-center gap-1.5 min-w-0">
                   ${isLatest ? '<span class="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full accent-bg shrink-0">Last Triggered</span>' : ''}
+                  ${card.edited ? '<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-full accent-soft border shrink-0">Edited</span>' : ''}
                   <span class="text-xs hud-muted truncate">${escapeHtml(card.phrase || '')}</span>
                 </div>
                 <span class="text-xs font-mono hud-muted shrink-0">${escapeHtml(card.time)}</span>
               </div>
+              ${chainMetaHtml}
               <h3 class="text-xs font-medium hud-muted leading-snug">${escapeHtml(card.title)}</h3>
             </div>
 
@@ -1230,6 +1446,8 @@
               </div>
             </div>
 
+            ${imageHtml}
+
             ${mediaStrip}
 
             <ul class="card-bullets space-y-1 text-xs hud-muted leading-snug">${bulletsHtml}</ul>
@@ -1237,11 +1455,13 @@
             ${expandedHtml}
 
             <div class="mt-3 pt-2.5 border-t hud-border flex items-center justify-between gap-2 text-xs">
-              <div class="flex items-center gap-3">
-                <button type="button" data-action="expand" data-id="${escapeHtml(card.id)}" class="card-action font-bold accent-text">${card.expandedOpen ? 'Less' : '+ More'}</button>
+              <div class="flex items-center gap-3 flex-wrap">
+                <button type="button" data-action="followup" data-id="${escapeHtml(card.id)}" class="card-action font-bold accent-text"><i class="fa-solid fa-reply mr-1"></i>Follow Up</button>
+                ${editBtnHtml}
+                <button type="button" data-action="expand" data-id="${escapeHtml(card.id)}" class="card-action font-semibold hud-muted hover:hud-text">${card.expandedOpen ? 'Less' : '+ More'}</button>
                 <button type="button" data-action="share" data-id="${escapeHtml(card.id)}" class="card-action font-semibold hud-muted hover:hud-text">Share</button>
               </div>
-              <a href="${escapeHtml(searchUrl)}" target="_blank" rel="noopener noreferrer" class="font-semibold accent-text truncate max-w-[55%]">${escapeHtml(card.sourceLabel || 'Source')}</a>
+              <a href="${escapeHtml(searchUrl)}" target="_blank" rel="noopener noreferrer" class="font-semibold accent-text truncate max-w-[38%]">${escapeHtml(card.sourceLabel || 'Source')}</a>
             </div>
           </article>
         `;
@@ -1366,13 +1586,16 @@
 
     function exportTranscriptTxt() {
       const content = [
-        `PocketHUD v6.3.1 — ${currentSession.dateStr}`,
+        `PocketHUD v6.4.0 — ${currentSession.dateStr}`,
         '',
         'TRANSCRIPT',
         ...currentSession.transcript.map((l) => `[${l.time}] ${l.text}`),
         '',
         'CARDS',
-        ...currentSession.cards.filter((c) => !c.loading).map((c) => `- (${c.verdict}) ${c.title}: ${(c.bullets || []).join(' / ')}`),
+        ...currentSession.cards.filter((c) => !c.loading).map((c) => {
+          const prefix = c.parentCardId ? `  ↳ [Chain #${c.chainStep || 2} to: ${c.parentTitle}] ` : '- ';
+          return `${prefix}(${c.verdict}) ${c.title}: ${(c.bullets || []).join(' / ')}`;
+        }),
       ].join('\n');
       const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
@@ -1453,7 +1676,7 @@
 
     function buildBackupPayload() {
       return {
-        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.3.1',
+        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.4.0',
         exportedAt: new Date().toISOString(),
         data: {
           settings: { ...settings, apiKey: '' },
@@ -1477,7 +1700,8 @@
       lines.push(...(currentSession.transcript || []).map(x => `- **${x.time || ''}** ${x.text || ''}`));
       lines.push('', '## Cards', '');
       for (const c of currentSession.cards || []) {
-        lines.push(`### ${c.title || c.query || 'Untitled'}`, '', `**${c.verdict || ''}**`, '', ...(c.bullets || []).map(b => `- ${b}`), '');
+        const chainLine = c.parentCardId ? `_Follow-up #${c.chainStep || 2} to: ${c.parentTitle}_\n` : '';
+        lines.push(`### ${c.title || c.query || 'Untitled'}`, '', chainLine + `**${c.verdict || ''}**`, '', ...(c.bullets || []).map(b => `- ${b}`), '');
       }
       lines.push('## Saved sessions', '');
       for (const sess of historyData || []) lines.push(`- ${sess.dateStr || sess.id}: ${(sess.transcript || []).length} transcript lines, ${(sess.cards || []).length} cards`);
@@ -1504,7 +1728,7 @@
     async function runDiagnostics() {
       const out = document.getElementById('diagnosticsOutput');
       const checks = [
-        `App: PocketHUD 6.3.1`,
+        `App: PocketHUD 6.4.0`,
         `Browser: ${navigator.userAgent}`,
         `Online: ${navigator.onLine ? 'Yes' : 'No'}`,
         `Secure context: ${window.isSecureContext ? 'Yes' : 'No (microphone/PWA features may be limited)'}`,
@@ -1566,18 +1790,50 @@
         const card = currentSession.cards.find((c) => c.id === id);
         if (!card) return;
 
-        if (action === 'expand') {
+        if (action === 'edit') {
+          openEditModal(id);
+        } else if (action === 'followup') {
+          openFollowUpSheet(id);
+        } else if (action === 'expand') {
           card.expandedOpen = !card.expandedOpen;
           persistSession();
           renderCards();
         } else if (action === 'share') {
-          const shareText = `${card.title}\n${(card.bullets || []).map((b) => '• ' + b).join('\n')}\n${card.sourceUrl || ''}`.trim();
+          const chainNote = card.parentCardId ? `[Follow-up to: ${card.parentTitle}]\n` : '';
+          const shareText = `${chainNote}${card.title}\n${card.verdict || ''}\n${(card.bullets || []).map((b) => '• ' + b).join('\n')}\n${card.sourceUrl || ''}`.trim();
           if (navigator.share) {
             navigator.share({ title: card.title, text: shareText, url: card.sourceUrl || undefined }).catch(() => copyTextFallback(shareText));
           } else {
             copyTextFallback(shareText);
           }
         }
+      });
+
+      // Edit Modal events
+      ['closeEditBtn', 'cancelEditBtn'].forEach((id) => {
+        document.getElementById(id).addEventListener('click', closeEditModal);
+      });
+      document.getElementById('submitEditBtn').addEventListener('click', () => {
+        const val = document.getElementById('editInput').value.trim();
+        const targetId = activeEditCardId;
+        if (!val || !targetId) return;
+        closeEditModal();
+        editAndRequeryCard(targetId, val);
+      });
+
+      // Follow-Up Sheet events
+      document.getElementById('closeFollowUpBtn').addEventListener('click', closeFollowUpSheet);
+      document.getElementById('followUpSheet').addEventListener('click', (e) => {
+        if (e.target.id === 'followUpSheet') closeFollowUpSheet();
+      });
+      document.querySelectorAll('.follow-preset').forEach((btn) => {
+        btn.addEventListener('click', () => submitFollowUp(btn.dataset.preset));
+      });
+      document.getElementById('submitFollowUpBtn').addEventListener('click', () => {
+        submitFollowUp(document.getElementById('followUpInput').value);
+      });
+      document.getElementById('followUpInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') submitFollowUp(document.getElementById('followUpInput').value);
       });
 
       document.getElementById('copyTranscriptBtn').addEventListener('click', () => {
