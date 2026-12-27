@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6.1</title>
+  <title>PocketHUD v6.2</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -123,7 +123,7 @@
     .hud-card.hero-card h3 {
       font-size: 1.35rem;
       line-height: 1.3;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .hud-card.hero-card .card-bullets {
       font-size: 1.08rem;
@@ -131,6 +131,45 @@
     }
     .hud-card.hero-card .card-bullets li {
       margin-bottom: 8px;
+    }
+
+    /* Animations */
+    @keyframes hudSpin {
+      to { transform: rotate(360deg); }
+    }
+    .hud-spinner {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      border: 2.5px solid var(--accent-soft);
+      border-top-color: var(--accent);
+      animation: hudSpin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes cardPopIn {
+      0% {
+        opacity: 0;
+        transform: translateY(10px) scale(0.97);
+      }
+      70% {
+        opacity: 1;
+        transform: translateY(-2px) scale(1.015);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .card-pop-ready {
+      animation: cardPopIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hud-spinner,
+      .card-pop-ready {
+        animation: none;
+      }
     }
 
     .dex-lens {
@@ -184,7 +223,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.1.0</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.2.0</span>
             </div>
             <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
@@ -306,45 +345,6 @@
       </div>
     </section>
 
-    <!-- LISTS TAB -->
-    <section id="tab-lists" class="hidden space-y-3">
-      <div class="hud-card rounded-3xl p-4">
-        <div class="flex gap-1.5">
-          <select id="newListCategory" class="hud-surface border rounded-xl px-2.5 py-2 text-xs font-semibold hud-text">
-            <option value="media">Media</option>
-            <option value="places">Places</option>
-            <option value="todos">To-Dos</option>
-          </select>
-          <input id="newListInput" type="text" placeholder="Add item..." class="flex-1 min-w-0 hud-surface border rounded-xl px-3 py-2 text-xs hud-text focus:outline-none" />
-          <button id="addListItemBtn" type="button" class="px-3.5 py-2 rounded-xl accent-bg font-bold text-xs active:scale-95 transition">Add</button>
-        </div>
-      </div>
-
-      <div class="hud-card rounded-3xl p-4">
-        <div class="flex items-center justify-between mb-2">
-          <h3 class="text-xs font-extrabold hud-text">Media</h3>
-          <button type="button" data-clear-list="media" class="clear-list-btn text-xs font-semibold hud-muted hover:text-rose-500">Clear</button>
-        </div>
-        <ul id="list-media" class="space-y-1.5 text-xs"></ul>
-      </div>
-
-      <div class="hud-card rounded-3xl p-4">
-        <div class="flex items-center justify-between mb-2">
-          <h3 class="text-xs font-extrabold hud-text">Places</h3>
-          <button type="button" data-clear-list="places" class="clear-list-btn text-xs font-semibold hud-muted hover:text-rose-500">Clear</button>
-        </div>
-        <ul id="list-places" class="space-y-1.5 text-xs"></ul>
-      </div>
-
-      <div class="hud-card rounded-3xl p-4">
-        <div class="flex items-center justify-between mb-2">
-          <h3 class="text-xs font-extrabold hud-text">To-Dos</h3>
-          <button type="button" data-clear-list="todos" class="clear-list-btn text-xs font-semibold hud-muted hover:text-rose-500">Clear</button>
-        </div>
-        <ul id="list-todos" class="space-y-1.5 text-xs"></ul>
-      </div>
-    </section>
-
     <!-- HISTORY TAB -->
     <section id="tab-history" class="hidden space-y-3">
       <div class="hud-card rounded-3xl p-4 space-y-2">
@@ -360,7 +360,7 @@
 
   <!-- Bottom Navigation -->
   <nav class="fixed bottom-0 inset-x-0 z-30 hud-surface border-t px-2.5 py-2">
-    <div class="max-w-2xl mx-auto grid grid-cols-4 gap-1.5">
+    <div class="max-w-2xl mx-auto grid grid-cols-3 gap-1.5">
       <button type="button" data-tab="live" id="nav-live" class="nav-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-xs font-bold accent-text accent-soft border">
         <i class="fa-solid fa-layer-group text-sm"></i>
         <span>Live</span>
@@ -368,10 +368,6 @@
       <button type="button" data-tab="transcript" id="nav-transcript" class="nav-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-xs font-semibold hud-muted border border-transparent">
         <i class="fa-solid fa-file-lines text-sm"></i>
         <span>Notes</span>
-      </button>
-      <button type="button" data-tab="lists" id="nav-lists" class="nav-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-xs font-semibold hud-muted border border-transparent">
-        <i class="fa-solid fa-list-check text-sm"></i>
-        <span>Lists</span>
       </button>
       <button type="button" data-tab="history" id="nav-history" class="nav-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-xs font-semibold hud-muted border border-transparent">
         <i class="fa-solid fa-clock-rotate-left text-sm"></i>
@@ -523,7 +519,6 @@
     const STORAGE_KEYS = {
       settings: 'pockethud_v5_settings',
       history: 'pockethud_v5_history',
-      lists: 'pockethud_v5_lists',
       session: 'pockethud_v5_session',
     };
 
@@ -614,7 +609,6 @@
       customTriggers: [],
     });
 
-    let listsData = loadJSON(STORAGE_KEYS.lists, { media: [], places: [], todos: [] });
     let historyData = loadJSON(STORAGE_KEYS.history, []);
     let currentSession = loadJSON(STORAGE_KEYS.session, null) || createEmptySession();
 
@@ -626,6 +620,8 @@
     let lastTriggerAt = 0;
     let cooldownInterval = null;
     let toastTimer = null;
+    let justReadyCardId = null;
+    let readyAnimTimer = null;
 
     async function initializeRecoveryStorage() {
       const keys = Object.values(STORAGE_KEYS);
@@ -640,13 +636,12 @@
         }
       }
       settings = loadJSON(STORAGE_KEYS.settings, settings);
-      listsData = loadJSON(STORAGE_KEYS.lists, listsData);
       historyData = loadJSON(STORAGE_KEYS.history, historyData);
       currentSession = loadJSON(STORAGE_KEYS.session, currentSession);
       applySettingsUI();
       const el = document.getElementById('storageStatus');
       if (el) el.textContent = 'Storage active: browser storage with an IndexedDB recovery mirror. Keep regular exported backups too.';
-      renderLists(); renderHistory(); renderCards(); renderSplitTranscript(); renderTranscriptTab();
+      renderHistory(); renderCards(); renderSplitTranscript(); renderTranscriptTab();
     }
 
     function createEmptySession() {
@@ -744,7 +739,7 @@
     }
 
     function switchTab(tab) {
-      ['live', 'transcript', 'lists', 'history'].forEach((t) => {
+      ['live', 'transcript', 'history'].forEach((t) => {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById('nav-' + t);
         const active = t === tab;
@@ -753,7 +748,6 @@
         );
       });
       if (tab === 'transcript') renderTranscriptTab();
-      if (tab === 'lists') renderLists();
       if (tab === 'history') renderHistory();
     }
 
@@ -979,15 +973,6 @@
       renderSplitTranscript();
       updateSessionMeta();
 
-      const lower = clean.toLowerCase();
-      if (lower.startsWith('add movie ') || lower.startsWith('watch ')) {
-        addListItem('media', clean.replace(/^(add movie|watch)\s+/i, ''));
-      } else if (lower.startsWith('add place ') || lower.startsWith('try ')) {
-        addListItem('places', clean.replace(/^(add place|try)\s+/i, ''));
-      } else if (lower.startsWith('todo ') || lower.startsWith('remind me to ')) {
-        addListItem('todos', clean.replace(/^(todo|remind me to)\s+/i, ''));
-      }
-
       const match = detectTrigger(clean);
       const elapsed = (Date.now() - lastTriggerAt) / 1000;
       if (match && elapsed >= settings.cooldown) {
@@ -1165,6 +1150,10 @@
           ...result,
         };
       }
+      justReadyCardId = cardId;
+      if (readyAnimTimer) clearTimeout(readyAnimTimer);
+      readyAnimTimer = setTimeout(() => { justReadyCardId = null; }, 450);
+
       persistSession();
       renderCards();
       saveCurrentSessionToHistory(false);
@@ -1185,15 +1174,19 @@
       feed.innerHTML = cards.map((card, index) => {
         const isLatest = index === 0;
         const heroClass = isLatest ? 'hero-card' : '';
+        const popClass = card.id === justReadyCardId ? 'card-pop-ready' : '';
 
         if (card.loading) {
           return `
-            <article class="hud-card ${heroClass} rounded-3xl p-4 space-y-2">
+            <article class="hud-card ${heroClass} rounded-3xl p-4 space-y-2.5">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold uppercase accent-text">${isLatest ? 'Last Triggered • ' : ''}${escapeHtml(card.category)}</span>
                 <span class="text-xs hud-muted">${escapeHtml(card.time)}</span>
               </div>
-              <p class="text-sm hud-muted">Searching: ${escapeHtml(card.query)}</p>
+              <div class="flex items-center gap-2.5 text-sm hud-muted">
+                <span class="hud-spinner" aria-hidden="true"></span>
+                <span class="truncate">Searching: ${escapeHtml(card.query)}</span>
+              </div>
             </article>
           `;
         }
@@ -1203,7 +1196,7 @@
         const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(card.queryTerm || card.title)}`;
 
         const mediaStrip = settings.layout === 'visual' ? `
-          <div class="flex flex-wrap gap-1.5 mb-2.5">
+          <div class="flex flex-wrap gap-1.5 mb-3">
             <a href="${escapeHtml(searchUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-xl accent-soft border text-xs font-bold">Web</a>
             <a href="${escapeHtml(videoUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-xl hud-surface border text-xs font-bold hud-text">Video</a>
             <a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-xl hud-surface border text-xs font-bold hud-text">Map</a>
@@ -1225,17 +1218,22 @@
         const cardBorderClass = card.isError ? 'border-rose-500/40' : '';
 
         return `
-          <article class="hud-card ${heroClass} ${cardBorderClass} rounded-3xl p-4" data-card-id="${escapeHtml(card.id)}">
+          <article class="hud-card ${heroClass} ${popClass} ${cardBorderClass} rounded-3xl p-4" data-card-id="${escapeHtml(card.id)}">
             <div class="flex items-center justify-between gap-2 mb-2">
-              <div class="flex items-center gap-1.5 min-w-0">
-                ${isLatest ? '<span class="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full accent-bg shrink-0">Last Triggered</span>' : ''}
-                <span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded-full border ${badgeClass}">${escapeHtml(card.verdict || card.category)}</span>
+              <div class="flex items-center gap-2 min-w-0">
+                ${isLatest ? '<span class="text-xs font-extrabold uppercase px-2.5 py-1 rounded-full accent-bg shrink-0">Last Triggered</span>' : ''}
                 <span class="text-xs hud-muted truncate">${escapeHtml(card.phrase || '')}</span>
               </div>
               <span class="text-xs font-mono hud-muted shrink-0">${escapeHtml(card.time)}</span>
             </div>
 
             <h3 class="text-base font-extrabold hud-text mb-2">${escapeHtml(card.title)}</h3>
+
+            <div class="mb-3">
+              <span class="inline-block w-fit max-w-full whitespace-normal break-words text-sm sm:text-base font-bold leading-snug px-3.5 py-1.5 rounded-2xl border ${badgeClass}">
+                ${escapeHtml(card.verdict || card.category)}
+              </span>
+            </div>
 
             ${mediaStrip}
 
@@ -1373,7 +1371,7 @@
 
     function exportTranscriptTxt() {
       const content = [
-        `PocketHUD v6.1 — ${currentSession.dateStr}`,
+        `PocketHUD v6.2 — ${currentSession.dateStr}`,
         '',
         'TRANSCRIPT',
         ...currentSession.transcript.map((l) => `[${l.time}] ${l.text}`),
@@ -1391,31 +1389,6 @@
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
       showToast('Exported .txt file.', 'success');
-    }
-
-    function addListItem(category, text) {
-      const clean = String(text || '').trim();
-      if (!clean || !listsData[category]) return;
-      listsData[category].unshift({ id: 'item_' + Date.now() + Math.random(), text: clean, done: false });
-      saveJSON(STORAGE_KEYS.lists, listsData);
-      renderLists();
-    }
-
-    function renderLists() {
-      ['media', 'places', 'todos'].forEach((cat) => {
-        const ul = document.getElementById('list-' + cat);
-        const items = listsData[cat] || [];
-        if (!items.length) {
-          ul.innerHTML = '<li class="hud-muted">No items.</li>';
-          return;
-        }
-        ul.innerHTML = items.map((item) => `
-          <li class="flex items-center justify-between gap-2 p-2 rounded-xl hud-surface border">
-            <button type="button" data-list-cat="${cat}" data-list-id="${item.id}" class="toggle-list-item flex-1 text-left ${item.done ? 'line-through opacity-60' : ''}">${escapeHtml(item.text)}</button>
-            <button type="button" data-list-cat="${cat}" data-list-id="${item.id}" class="remove-list-item text-xs hud-muted hover:text-rose-500"><i class="fa-solid fa-xmark"></i></button>
-          </li>
-        `).join('');
-      });
     }
 
     function saveCurrentSessionToHistory(notify = true) {
@@ -1485,11 +1458,11 @@
 
     function buildBackupPayload() {
       return {
-        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.1.0',
+        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.2.0',
         exportedAt: new Date().toISOString(),
         data: {
           settings: { ...settings, apiKey: '' },
-          history: historyData, lists: listsData, session: currentSession,
+          history: historyData, session: currentSession,
         },
       };
     }
@@ -1511,12 +1484,6 @@
       for (const c of currentSession.cards || []) {
         lines.push(`### ${c.title || c.query || 'Untitled'}`, '', `**${c.verdict || ''}**`, '', ...(c.bullets || []).map(b => `- ${b}`), '');
       }
-      lines.push('## Lists', '');
-      for (const cat of ['media','places','todos']) {
-        lines.push(`### ${cat[0].toUpperCase()+cat.slice(1)}`);
-        for (const item of listsData[cat] || []) lines.push(`- [${item.done ? 'x' : ' '}] ${item.text}`);
-        lines.push('');
-      }
       lines.push('## Saved sessions', '');
       for (const sess of historyData || []) lines.push(`- ${sess.dateStr || sess.id}: ${(sess.transcript || []).length} transcript lines, ${(sess.cards || []).length} cards`);
       downloadTextFile(`pockethud-backup-${new Date().toISOString().slice(0,10)}.md`, lines.join('\n'), 'text/markdown');
@@ -1526,26 +1493,23 @@
       if (!file || file.size > 10 * 1024 * 1024) throw new Error('Choose a JSON backup smaller than 10 MB.');
       const parsed = JSON.parse(await file.text());
       if (parsed.app !== 'PocketHUD' || parsed.schemaVersion !== 1 || !parsed.data ||
-          !parsed.data.settings || !Array.isArray(parsed.data.history) ||
-          !parsed.data.lists || !parsed.data.session) {
+          !parsed.data.settings || !Array.isArray(parsed.data.history) || !parsed.data.session) {
         throw new Error('This file is not a supported PocketHUD backup.');
       }
       if (!confirm('Import this backup and replace the current PocketHUD data? Export your current data first if you may need it.')) return;
       settings = { ...settings, ...parsed.data.settings, apiKey: settings.apiKey || '' };
       historyData = parsed.data.history;
-      listsData = parsed.data.lists;
       currentSession = parsed.data.session;
       saveJSON(STORAGE_KEYS.settings, settings);
       saveJSON(STORAGE_KEYS.history, historyData);
-      saveJSON(STORAGE_KEYS.lists, listsData);
       saveJSON(STORAGE_KEYS.session, currentSession);
-      applySettingsUI(); renderLists(); renderHistory(); renderCards(); renderSplitTranscript(); renderTranscriptTab();
+      applySettingsUI(); renderHistory(); renderCards(); renderSplitTranscript(); renderTranscriptTab();
       showToast('Backup restored. Your existing API key was retained.', 'success');
     }
     async function runDiagnostics() {
       const out = document.getElementById('diagnosticsOutput');
       const checks = [
-        `App: PocketHUD 6.1.0`,
+        `App: PocketHUD 6.2.0`,
         `Browser: ${navigator.userAgent}`,
         `Online: ${navigator.onLine ? 'Yes' : 'No'}`,
         `Secure context: ${window.isSecureContext ? 'Yes' : 'No (microphone/PWA features may be limited)'}`,
@@ -1645,45 +1609,6 @@
         renderSplitTranscript();
         renderTranscriptTab();
         showToast('Started new session.');
-      });
-
-      document.getElementById('addListItemBtn').addEventListener('click', () => {
-        const cat = document.getElementById('newListCategory').value;
-        const input = document.getElementById('newListInput');
-        if (!input.value.trim()) return;
-        addListItem(cat, input.value.trim());
-        input.value = '';
-        showToast('Added item.', 'success');
-      });
-      document.querySelectorAll('.clear-list-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const cat = btn.dataset.clearList;
-          listsData[cat] = [];
-          saveJSON(STORAGE_KEYS.lists, listsData);
-          renderLists();
-        });
-      });
-      document.getElementById('tab-lists').addEventListener('click', (e) => {
-        const toggleBtn = e.target.closest('.toggle-list-item');
-        if (toggleBtn) {
-          const cat = toggleBtn.dataset.listCat;
-          const id = toggleBtn.dataset.listId;
-          const item = (listsData[cat] || []).find((x) => x.id === id);
-          if (item) {
-            item.done = !item.done;
-            saveJSON(STORAGE_KEYS.lists, listsData);
-            renderLists();
-          }
-          return;
-        }
-        const delBtn = e.target.closest('.remove-list-item');
-        if (delBtn) {
-          const cat = delBtn.dataset.listCat;
-          const id = delBtn.dataset.listId;
-          listsData[cat] = (listsData[cat] || []).filter((x) => x.id !== id);
-          saveJSON(STORAGE_KEYS.lists, listsData);
-          renderLists();
-        }
       });
 
       document.getElementById('historySearch').addEventListener('input', renderHistory);
@@ -1803,20 +1728,18 @@
       document.getElementById('clearAllDataBtn').addEventListener('click', () => {
         localStorage.removeItem(STORAGE_KEYS.settings);
         localStorage.removeItem(STORAGE_KEYS.history);
-        localStorage.removeItem(STORAGE_KEYS.lists);
+        localStorage.removeItem('pockethud_v5_lists');
         localStorage.removeItem(STORAGE_KEYS.session);
         openRecoveryDB().then(db => new Promise(resolve => {
           const tx = db.transaction(DB_STORE, 'readwrite'); tx.objectStore(DB_STORE).clear(); tx.oncomplete = resolve;
         })).catch(() => {});
         historyData = [];
-        listsData = { media: [], places: [], todos: [] };
         currentSession = createEmptySession();
         settings = {
           theme: 'cloud', accent: 'sky', layout: 'compact', fontSize: 'normal',
           cooldown: 6, haptic: true, wakeLock: false, apiKey: '', customTriggers: [],
         };
         applySettingsUI();
-        renderLists();
         renderHistory();
         renderTranscriptTab();
         showToast('Cleared local data.');
@@ -1839,7 +1762,6 @@
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         navigator.serviceWorker.register('./service-worker.js').catch(err => console.warn('Service worker registration failed:', err));
       }
-      renderLists();
       renderHistory();
       renderTranscriptTab();
       if (currentSession.transcript.length) {
