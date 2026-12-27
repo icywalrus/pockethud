@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6.4.0</title>
+  <title>PocketHUD v6.4.1</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -238,7 +238,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.4.0</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.4.1</span>
             </div>
             <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
@@ -327,7 +327,7 @@
       <div class="hud-card rounded-3xl p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-extrabold hud-text">Notes & Transcript</h2>
+            <h2 class="text-sm font-extrabold hud-text">Notes &amp; Transcript</h2>
             <p id="sessionMeta" class="text-xs hud-muted">0 lines • 0 cards</p>
           </div>
           <div class="flex items-center gap-1.5">
@@ -1063,18 +1063,92 @@
       return '';
     }
 
-    async function fetchWikiImage(subject) {
-      const clean = String(subject || '').trim();
-      if (!clean || !navigator.onLine) return '';
-      try {
-        const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(clean)}`;
-        const res = await fetchWithTimeout(url, {}, 8000);
-        if (!res.ok) return '';
-        const data = await res.json();
-        return (data.thumbnail && data.thumbnail.source) || (data.originalimage && data.originalimage.source) || '';
-      } catch {
-        return '';
+    function guessImageKind(query) {
+      return /\b(anime|manga|character|vtuber|clevatess|shonen|isekai)\b/i.test(String(query || '')) ? 'anime' : 'general';
+    }
+
+    async function fetchWikiSummaryByTitle(title) {
+      const clean = String(title || '').trim();
+      if (!clean) return '';
+      const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(clean)}`;
+      const res = await fetchWithTimeout(url, {}, 7000);
+      if (!res.ok) return '';
+      const data = await res.json();
+      return (data.thumbnail && data.thumbnail.source) || (data.originalimage && data.originalimage.source) || '';
+    }
+
+    async function fetchWikiSearchImage(subject) {
+      const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(subject)}&format=json&origin=*`;
+      const res = await fetchWithTimeout(searchUrl, {}, 7000);
+      if (!res.ok) return '';
+      const data = await res.json();
+      const topTitle = data?.query?.search?.[0]?.title;
+      if (!topTitle) return '';
+      return fetchWikiSummaryByTitle(topTitle);
+    }
+
+    async function fetchAniListImage(subject) {
+      const query = `
+        query ($search: String) {
+          Character(search: $search) {
+            image { large medium }
+          }
+          Media(search: $search, type: ANIME) {
+            coverImage { extraLarge large }
+          }
+        }
+      `;
+      const res = await fetchWithTimeout('https://graphql.anilist.co', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ query, variables: { search: subject } }),
+      }, 7000);
+      if (!res.ok) return '';
+      const data = await res.json();
+      return (
+        data?.data?.Character?.image?.large ||
+        data?.data?.Character?.image?.medium ||
+        data?.data?.Media?.coverImage?.extraLarge ||
+        data?.data?.Media?.coverImage?.large ||
+        ''
+      );
+    }
+
+    async function fetchCommonsImage(subject) {
+      const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=1&gsrsearch=${encodeURIComponent(subject)}&prop=imageinfo&iiprop=url&format=json&origin=*`;
+      const res = await fetchWithTimeout(url, {}, 7000);
+      if (!res.ok) return '';
+      const data = await res.json();
+      const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
+      return pages[0]?.imageinfo?.[0]?.url || '';
+    }
+
+    async function resolveCardImage(imageQuery, imageKind = 'general', fallbackQuery = '') {
+      const subject = String(imageQuery || fallbackQuery || '').trim();
+      if (!subject || !navigator.onLine || imageKind === 'none') return '';
+
+      const steps = [];
+      if (imageKind === 'anime') {
+        steps.push(() => fetchAniListImage(subject));
+        steps.push(() => fetchWikiSummaryByTitle(subject));
+        steps.push(() => fetchWikiSearchImage(subject));
+        steps.push(() => fetchCommonsImage(subject));
+      } else {
+        steps.push(() => fetchWikiSummaryByTitle(subject));
+        steps.push(() => fetchWikiSearchImage(subject));
+        steps.push(() => fetchCommonsImage(subject));
+        steps.push(() => fetchAniListImage(subject));
       }
+
+      for (const step of steps) {
+        try {
+          const url = await step();
+          if (url) return url;
+        } catch {
+          // Continue to next tier
+        }
+      }
+      return '';
     }
 
     function buildParentSummary(parentCard) {
@@ -1110,6 +1184,7 @@
         sourceUrl: `https://www.google.com/search?q=${encoded}`,
         queryTerm: query,
         imageQuery: guessVisualSubject(query),
+        imageKind: guessImageKind(query),
         imageUrl: '',
       };
     }
@@ -1132,6 +1207,7 @@
         sourceUrl: `https://www.google.com/search?q=${encoded}`,
         queryTerm: query,
         imageQuery: '',
+        imageKind: 'none',
         imageUrl: '',
       };
     }
@@ -1141,14 +1217,14 @@
       if (!navigator.onLine) return buildApiErrorCard(query, category, 'OFFLINE', 'You are offline. Your transcript remains saved; reconnect to use Gemini.');
       if (!apiKey) {
         const fb = buildFallbackCard(query, category, parentCard);
-        if (fb.imageQuery) fb.imageUrl = await fetchWikiImage(fb.imageQuery);
+        if (fb.imageQuery) fb.imageUrl = await resolveCardImage(fb.imageQuery, fb.imageKind, query);
         return fb;
       }
 
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
       const promptParts = [
         'You are a silent research assistant. Return ONLY valid JSON with keys:',
-        'title (string), verdict (string), bullets (array of 3 to 4 crisp, scannable bullet strings, max 16 words each), expanded (string), sourceLabel (string), sourceUrl (string), queryTerm (string), imageQuery (string: exact Wikipedia article title ONLY if the question is about a concrete visual subject like an animal, plant, landmark, object, or person; otherwise empty string "").',
+        'title (string), verdict (string), bullets (array of 3 to 4 crisp, scannable bullet strings, max 16 words each), expanded (string), sourceLabel (string), sourceUrl (string), queryTerm (string), imageQuery (string: clean subject/character/title for image lookup, or empty string "" if abstract), imageKind ("general" | "anime" | "none").',
         'Keep bullets factual and easy to glance at on a phone screen.',
         `Category: ${category}`,
       ];
@@ -1198,8 +1274,11 @@
         const chunks = data?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
         const groundedUrl = chunks.find((c) => c?.web?.uri)?.web?.uri || '';
         const groundedTitle = chunks.find((c) => c?.web?.title)?.web?.title || '';
+        const imageKind = ['general', 'anime', 'none'].includes(parsed.imageKind)
+          ? parsed.imageKind
+          : guessImageKind(query);
         const imageQuery = (parsed.imageQuery || guessVisualSubject(query) || '').trim();
-        const imageUrl = imageQuery ? await fetchWikiImage(imageQuery) : '';
+        const imageUrl = imageQuery ? await resolveCardImage(imageQuery, imageKind, query) : '';
 
         return {
           isError: false,
@@ -1211,6 +1290,7 @@
           sourceUrl: parsed.sourceUrl || groundedUrl || `https://www.google.com/search?q=${encodeURIComponent(query)}`,
           queryTerm: parsed.queryTerm || query,
           imageQuery,
+          imageKind,
           imageUrl,
         };
       } catch (parseErr) {
@@ -1247,6 +1327,7 @@
         chainStep,
         imageUrl: '',
         imageQuery: '',
+        imageKind: 'none',
       };
       currentSession.cards.unshift(pendingCard);
       persistSession();
@@ -1586,7 +1667,7 @@
 
     function exportTranscriptTxt() {
       const content = [
-        `PocketHUD v6.4.0 — ${currentSession.dateStr}`,
+        `PocketHUD v6.4.1 — ${currentSession.dateStr}`,
         '',
         'TRANSCRIPT',
         ...currentSession.transcript.map((l) => `[${l.time}] ${l.text}`),
@@ -1676,7 +1757,7 @@
 
     function buildBackupPayload() {
       return {
-        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.4.0',
+        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.4.1',
         exportedAt: new Date().toISOString(),
         data: {
           settings: { ...settings, apiKey: '' },
@@ -1728,7 +1809,7 @@
     async function runDiagnostics() {
       const out = document.getElementById('diagnosticsOutput');
       const checks = [
-        `App: PocketHUD 6.4.0`,
+        `App: PocketHUD 6.4.1`,
         `Browser: ${navigator.userAgent}`,
         `Online: ${navigator.onLine ? 'Yes' : 'No'}`,
         `Secure context: ${window.isSecureContext ? 'Yes' : 'No (microphone/PWA features may be limited)'}`,
