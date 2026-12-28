@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6.4.2</title>
+  <title>PocketHUD v6.4.3</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -238,7 +238,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.4.2</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.4.3</span>
             </div>
             <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
@@ -1081,6 +1081,34 @@
       return /\b(anime|manga|character|vtuber|clevatess|shonen|isekai|teen titans)\b/i.test(String(query || '')) ? 'anime' : 'general';
     }
 
+    function buildImageCandidates(query, imageQuery, imageKind = 'general') {
+      const base = String(imageQuery || query || '')
+        .replace(/\b(what|how)\s+(does|do|did)\s+/i, '')
+        .replace(/\s+look(s)?\s+like\b/i, '')
+        .replace(/\b(from|in)\s+(the\s+)?(anime|manga|show|series|game|movie)\b/i, ' ')
+        .replace(/[?!.]+$/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      const parts = base.split(/\s+(?:from|in|of)\s+/i).map((s) => s.trim()).filter(Boolean);
+      const list = [];
+      if (imageQuery) list.push(String(imageQuery).trim());
+      if (base && !list.includes(base)) list.push(base);
+      if (parts.length > 1) {
+        const joined = parts.join(' ');
+        if (!list.includes(joined)) list.push(joined);
+        if (!list.includes(parts[0])) list.push(parts[0]);
+      }
+      if (imageKind === 'anime' && base && !/anime|character/i.test(base)) {
+        list.push(`${base} character`);
+      }
+      return list.slice(0, 4);
+    }
+
+    function looksLikeBadPortrait(url) {
+      return /(?:^|\/)(?:svg|icon|logo|flag|stub|placeholder|default_avatar)/i.test(String(url || ''));
+    }
+
     async function fetchWikiSummaryByTitle(title) {
       const clean = String(title || '').trim();
       if (!clean) return '';
@@ -1088,7 +1116,8 @@
       const res = await fetchWithTimeout(url, {}, 7000);
       if (!res.ok) return '';
       const data = await res.json();
-      return (data.thumbnail && data.thumbnail.source) || (data.originalimage && data.originalimage.source) || '';
+      const src = (data.thumbnail && data.thumbnail.source) || (data.originalimage && data.originalimage.source) || '';
+      return looksLikeBadPortrait(src) ? '' : src;
     }
 
     async function fetchWikiSearchImage(subject) {
@@ -1119,13 +1148,14 @@
       }, 7000);
       if (!res.ok) return '';
       const data = await res.json();
-      return (
+      const src = (
         data?.data?.Character?.image?.large ||
         data?.data?.Character?.image?.medium ||
         data?.data?.Media?.coverImage?.extraLarge ||
         data?.data?.Media?.coverImage?.large ||
         ''
       );
+      return looksLikeBadPortrait(src) ? '' : src;
     }
 
     async function fetchCommonsImage(subject) {
@@ -1134,32 +1164,36 @@
       if (!res.ok) return '';
       const data = await res.json();
       const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
-      return pages[0]?.imageinfo?.[0]?.url || '';
+      const src = pages[0]?.imageinfo?.[0]?.url || '';
+      return looksLikeBadPortrait(src) ? '' : src;
     }
 
     async function resolveCardImage(imageQuery, imageKind = 'general', fallbackQuery = '') {
-      const subject = String(imageQuery || fallbackQuery || '').trim();
-      if (!subject || !navigator.onLine || imageKind === 'none') return '';
+      const candidates = buildImageCandidates(fallbackQuery, imageQuery, imageKind);
+      if (!candidates.length || !navigator.onLine || imageKind === 'none') return '';
 
-      const steps = [];
-      if (imageKind === 'anime') {
-        steps.push(() => fetchAniListImage(subject));
-        steps.push(() => fetchWikiSummaryByTitle(subject));
-        steps.push(() => fetchWikiSearchImage(subject));
-        steps.push(() => fetchCommonsImage(subject));
-      } else {
-        steps.push(() => fetchWikiSummaryByTitle(subject));
-        steps.push(() => fetchWikiSearchImage(subject));
-        steps.push(() => fetchCommonsImage(subject));
-        steps.push(() => fetchAniListImage(subject));
-      }
+      for (const subject of candidates) {
+        const steps = imageKind === 'anime'
+          ? [
+              () => fetchAniListImage(subject),
+              () => fetchWikiSummaryByTitle(subject),
+              () => fetchWikiSearchImage(subject),
+              () => fetchCommonsImage(subject),
+            ]
+          : [
+              () => fetchWikiSummaryByTitle(subject),
+              () => fetchWikiSearchImage(subject),
+              () => fetchCommonsImage(subject),
+              () => fetchAniListImage(subject),
+            ];
 
-      for (const step of steps) {
-        try {
-          const url = await step();
-          if (url) return url;
-        } catch {
-          // Continue to next tier
+        for (const step of steps) {
+          try {
+            const url = await step();
+            if (url && !looksLikeBadPortrait(url)) return url;
+          } catch {
+            // Continue to next tier
+          }
         }
       }
       return '';
@@ -1323,6 +1357,37 @@
       }
     }
 
+    async function retryCardPhoto(cardId) {
+      const card = currentSession.cards.find((c) => c.id === cardId);
+      if (!card || card.loading) return;
+      const defaultSubject = card.imageQuery || guessVisualSubject(card.query) || card.title || card.query;
+      const customInput = prompt('Retry photo lookup with subject/alias:', defaultSubject);
+      if (customInput === null) return;
+
+      const subject = customInput.trim() || defaultSubject;
+      const kind = guessImageKind(`${card.query} ${subject}`);
+      card.imageQuery = subject;
+      card.imageKind = kind;
+      card.retryingPhoto = true;
+      persistSession();
+      renderCards();
+
+      const newUrl = await resolveCardImage(subject, kind, card.query);
+      const updated = currentSession.cards.find((c) => c.id === cardId);
+      if (!updated) return;
+      updated.retryingPhoto = false;
+      if (newUrl) {
+        updated.imageUrl = newUrl;
+        flashCardReady(cardId);
+        showToast('Updated card photo.', 'success');
+      } else {
+        showToast('No matching photo found for that alias.', 'error');
+      }
+      persistSession();
+      renderCards();
+      saveCurrentSessionToHistory(false);
+    }
+
     function flashCardReady(cardId) {
       justReadyCardId = cardId;
       if (readyAnimTimer) clearTimeout(readyAnimTimer);
@@ -1345,6 +1410,7 @@
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         expandedOpen: false,
         edited: false,
+        retryingPhoto: false,
         parentCardId: parentCard ? parentCard.id : null,
         parentTitle: parentCard ? (parentCard.title || parentCard.query).slice(0, 52) : '',
         chainStep,
@@ -1502,9 +1568,11 @@
           </div>
         ` : '';
 
-        const imageHtml = card.imageUrl
-          ? `<img src="${escapeHtml(card.imageUrl)}" alt="${escapeHtml(card.imageQuery || card.title)}" loading="lazy" onerror="this.remove()" class="w-full max-h-56 object-cover rounded-2xl mb-3 border hud-border" />`
-          : '';
+        const imageHtml = card.retryingPhoto
+          ? `<div class="mb-3 rounded-2xl border hud-border px-3 py-4 flex items-center gap-2 text-xs hud-muted"><span class="hud-spinner" aria-hidden="true"></span><span>Retrying photo lookup…</span></div>`
+          : (card.imageUrl
+            ? `<img src="${escapeHtml(card.imageUrl)}" alt="${escapeHtml(card.imageQuery || card.title)}" loading="lazy" onerror="this.remove()" class="w-full max-h-56 object-cover rounded-2xl mb-3 border hud-border" />`
+            : '');
 
         const bulletsHtml = (card.bullets || [])
           .map((b) => `<li class="flex items-start gap-2"><span class="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style="background:${card.isError ? '#f43f5e' : 'var(--accent)'}"></span><span>${escapeHtml(b)}</span></li>`)
@@ -1561,6 +1629,7 @@
             <div class="mt-3 pt-2.5 border-t hud-border flex items-center justify-between gap-2 text-xs">
               <div class="flex items-center gap-3 flex-wrap">
                 <button type="button" data-action="followup" data-id="${escapeHtml(card.id)}" class="card-action font-bold accent-text"><i class="fa-solid fa-reply mr-1"></i>Follow Up</button>
+                <button type="button" data-action="retry-photo" data-id="${escapeHtml(card.id)}" class="card-action font-semibold hud-muted hover:hud-text"><i class="fa-solid fa-rotate-right mr-1"></i>Retry Photo</button>
                 ${editBtnHtml}
                 <button type="button" data-action="expand" data-id="${escapeHtml(card.id)}" class="card-action font-semibold hud-muted hover:hud-text">${card.expandedOpen ? 'Less' : '+ More'}</button>
                 <button type="button" data-action="share" data-id="${escapeHtml(card.id)}" class="card-action font-semibold hud-muted hover:hud-text">Share</button>
@@ -1690,7 +1759,7 @@
 
     function exportTranscriptTxt() {
       const content = [
-        `PocketHUD v6.4.2 — ${currentSession.dateStr}`,
+        `PocketHUD v6.4.3 — ${currentSession.dateStr}`,
         '',
         'TRANSCRIPT',
         ...currentSession.transcript.map((l) => `[${l.time}] ${l.text}`),
@@ -1780,7 +1849,7 @@
 
     function buildBackupPayload() {
       return {
-        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.4.2',
+        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.4.3',
         exportedAt: new Date().toISOString(),
         data: {
           settings: { ...settings, apiKey: '' },
@@ -1832,7 +1901,7 @@
     async function runDiagnostics() {
       const out = document.getElementById('diagnosticsOutput');
       const checks = [
-        `App: PocketHUD 6.4.2`,
+        `App: PocketHUD 6.4.3`,
         `Browser: ${navigator.userAgent}`,
         `Online: ${navigator.onLine ? 'Yes' : 'No'}`,
         `Secure context: ${window.isSecureContext ? 'Yes' : 'No (microphone/PWA features may be limited)'}`,
@@ -1898,6 +1967,8 @@
           openEditModal(id);
         } else if (action === 'followup') {
           openFollowUpSheet(id);
+        } else if (action === 'retry-photo') {
+          retryCardPhoto(id);
         } else if (action === 'expand') {
           card.expandedOpen = !card.expandedOpen;
           persistSession();
