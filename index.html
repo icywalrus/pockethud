@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6.4.3</title>
+  <title>PocketHUD v6.4.4</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -59,7 +59,7 @@
     body[data-theme="cream"] {
       --bg-main: #fbf7f0;
       --bg-surface: rgba(255, 252, 246, 0.92);
-      --bg-card: rgba(255, 255, 252, 0.97);
+      --bg-card: rgba(255, 252, 252, 0.97);
       --border-color: rgba(68, 56, 42, 0.12);
       --dot-color: rgba(68, 56, 42, 0.06);
       --text-primary: #26221d;
@@ -238,7 +238,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.4.3</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.4.4</span>
             </div>
             <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
@@ -1082,31 +1082,28 @@
     }
 
     function buildImageCandidates(query, imageQuery, imageKind = 'general') {
-      const base = String(imageQuery || query || '')
+      const clean = (s) => String(s || '')
         .replace(/\b(what|how)\s+(does|do|did)\s+/i, '')
         .replace(/\s+look(s)?\s+like\b/i, '')
-        .replace(/\b(from|in)\s+(the\s+)?(anime|manga|show|series|game|movie)\b/i, ' ')
+        .replace(/\b(from|in)\s+(the\s+)?(anime|manga|show|series|game|movie|pokemon|pokémon)\b/i, ' ')
+        .replace(/^(a|an|the)\s+/i, '')
         .replace(/[?!.]+$/g, '')
         .replace(/\s+/g, ' ')
         .trim();
 
-      const parts = base.split(/\s+(?:from|in|of)\s+/i).map((s) => s.trim()).filter(Boolean);
+      const primary = clean(imageQuery);
+      const fallback = clean(query);
       const list = [];
-      if (imageQuery) list.push(String(imageQuery).trim());
-      if (base && !list.includes(base)) list.push(base);
-      if (parts.length > 1) {
-        const joined = parts.join(' ');
-        if (!list.includes(joined)) list.push(joined);
-        if (!list.includes(parts[0])) list.push(parts[0]);
-      }
-      if (imageKind === 'anime' && base && !/anime|character/i.test(base)) {
-        list.push(`${base} character`);
+      if (primary) list.push(primary);
+      if (fallback && !list.includes(fallback)) list.push(fallback);
+      if (imageKind === 'anime' && primary && !/character/i.test(primary)) {
+        list.push(`${primary} character`);
       }
       return list.slice(0, 4);
     }
 
     function looksLikeBadPortrait(url) {
-      return /(?:^|\/)(?:svg|icon|logo|flag|stub|placeholder|default_avatar)/i.test(String(url || ''));
+      return /\.svg(\?|$)|logo|wordmark|icon|flag|stub|placeholder|default_avatar|symbol/i.test(String(url || ''));
     }
 
     async function fetchWikiSummaryByTitle(title) {
@@ -1365,7 +1362,8 @@
       if (customInput === null) return;
 
       const subject = customInput.trim() || defaultSubject;
-      const kind = guessImageKind(`${card.query} ${subject}`);
+      const guessed = guessImageKind(`${card.query} ${subject}`);
+      const kind = guessed === 'none' ? 'general' : guessed;
       card.imageQuery = subject;
       card.imageKind = kind;
       card.retryingPhoto = true;
@@ -1759,7 +1757,7 @@
 
     function exportTranscriptTxt() {
       const content = [
-        `PocketHUD v6.4.3 — ${currentSession.dateStr}`,
+        `PocketHUD v6.4.4 — ${currentSession.dateStr}`,
         '',
         'TRANSCRIPT',
         ...currentSession.transcript.map((l) => `[${l.time}] ${l.text}`),
@@ -1849,7 +1847,7 @@
 
     function buildBackupPayload() {
       return {
-        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.4.3',
+        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.4.4',
         exportedAt: new Date().toISOString(),
         data: {
           settings: { ...settings, apiKey: '' },
@@ -1901,7 +1899,7 @@
     async function runDiagnostics() {
       const out = document.getElementById('diagnosticsOutput');
       const checks = [
-        `App: PocketHUD 6.4.3`,
+        `App: PocketHUD 6.4.4`,
         `Browser: ${navigator.userAgent}`,
         `Online: ${navigator.onLine ? 'Yes' : 'No'}`,
         `Secure context: ${window.isSecureContext ? 'Yes' : 'No (microphone/PWA features may be limited)'}`,
