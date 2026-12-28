@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6.4.4</title>
+  <title>PocketHUD v6.4.5</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -238,7 +238,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.4.4</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.4.5</span>
             </div>
             <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
@@ -436,6 +436,22 @@
       <div class="flex gap-1.5">
         <input id="followUpInput" type="text" placeholder="Ask a follow-up question..." class="flex-1 min-w-0 hud-surface border rounded-xl px-3 py-2 text-xs hud-text focus:outline-none" />
         <button id="submitFollowUpBtn" type="button" class="px-4 py-2 rounded-xl accent-bg text-xs font-bold active:scale-95 transition shrink-0">Ask</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Lightbox Modal -->
+  <div id="imageModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Full image preview">
+    <div class="relative w-full max-w-3xl hud-card rounded-3xl p-3 sm:p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <p id="imageModalCaption" class="text-xs font-bold hud-text truncate"></p>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="imageModalSource" href="#" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-xl accent-soft border text-xs font-bold">Original</a>
+          <button id="closeImageModalBtn" type="button" class="hud-muted p-1.5" aria-label="Close preview"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+      <div class="flex items-center justify-center rounded-2xl bg-slate-950/10 p-2 max-h-[78vh] overflow-auto">
+        <img id="imageModalImg" src="" alt="" class="max-w-full max-h-[74vh] w-auto h-auto object-contain rounded-xl" />
       </div>
     </div>
   </div>
@@ -1386,6 +1402,26 @@
       saveCurrentSessionToHistory(false);
     }
 
+    function openImageModal(card) {
+      if (!card || !card.imageUrl) return;
+      const modal = document.getElementById('imageModal');
+      const img = document.getElementById('imageModalImg');
+      const cap = document.getElementById('imageModalCaption');
+      const srcLink = document.getElementById('imageModalSource');
+      img.src = card.imageUrl;
+      img.alt = card.imageQuery || card.title || 'Card image';
+      cap.textContent = card.imageQuery || card.title || 'Image preview';
+      srcLink.href = card.imageUrl;
+      modal.classList.remove('hidden');
+    }
+
+    function closeImageModal() {
+      const modal = document.getElementById('imageModal');
+      const img = document.getElementById('imageModalImg');
+      modal.classList.add('hidden');
+      img.src = '';
+    }
+
     function flashCardReady(cardId) {
       justReadyCardId = cardId;
       if (readyAnimTimer) clearTimeout(readyAnimTimer);
@@ -1569,7 +1605,7 @@
         const imageHtml = card.retryingPhoto
           ? `<div class="mb-3 rounded-2xl border hud-border px-3 py-4 flex items-center gap-2 text-xs hud-muted"><span class="hud-spinner" aria-hidden="true"></span><span>Retrying photo lookup…</span></div>`
           : (card.imageUrl
-            ? `<img src="${escapeHtml(card.imageUrl)}" alt="${escapeHtml(card.imageQuery || card.title)}" loading="lazy" onerror="this.remove()" class="w-full max-h-56 object-cover rounded-2xl mb-3 border hud-border" />`
+            ? `<button type="button" data-action="view-image" data-id="${escapeHtml(card.id)}" class="card-action block w-full mb-3 rounded-2xl border hud-border bg-slate-950/5 overflow-hidden text-left group" title="View full image"><img src="${escapeHtml(card.imageUrl)}" alt="${escapeHtml(card.imageQuery || card.title)}" loading="lazy" onerror="this.closest('button').remove()" class="w-full max-h-64 object-contain mx-auto transition group-hover:opacity-95" /></button>`
             : '');
 
         const bulletsHtml = (card.bullets || [])
@@ -1757,7 +1793,7 @@
 
     function exportTranscriptTxt() {
       const content = [
-        `PocketHUD v6.4.4 — ${currentSession.dateStr}`,
+        `PocketHUD v6.4.5 — ${currentSession.dateStr}`,
         '',
         'TRANSCRIPT',
         ...currentSession.transcript.map((l) => `[${l.time}] ${l.text}`),
@@ -1847,7 +1883,7 @@
 
     function buildBackupPayload() {
       return {
-        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.4.4',
+        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.4.5',
         exportedAt: new Date().toISOString(),
         data: {
           settings: { ...settings, apiKey: '' },
@@ -1899,7 +1935,7 @@
     async function runDiagnostics() {
       const out = document.getElementById('diagnosticsOutput');
       const checks = [
-        `App: PocketHUD 6.4.4`,
+        `App: PocketHUD 6.4.5`,
         `Browser: ${navigator.userAgent}`,
         `Online: ${navigator.onLine ? 'Yes' : 'No'}`,
         `Secure context: ${window.isSecureContext ? 'Yes' : 'No (microphone/PWA features may be limited)'}`,
@@ -1961,7 +1997,9 @@
         const card = currentSession.cards.find((c) => c.id === id);
         if (!card) return;
 
-        if (action === 'edit') {
+        if (action === 'view-image') {
+          openImageModal(card);
+        } else if (action === 'edit') {
           openEditModal(id);
         } else if (action === 'followup') {
           openFollowUpSheet(id);
@@ -1979,6 +2017,17 @@
           } else {
             copyTextFallback(shareText);
           }
+        }
+      });
+
+      // Image Lightbox events
+      document.getElementById('closeImageModalBtn').addEventListener('click', closeImageModal);
+      document.getElementById('imageModal').addEventListener('click', (e) => {
+        if (e.target.id === 'imageModal') closeImageModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !document.getElementById('imageModal').classList.contains('hidden')) {
+          closeImageModal();
         }
       });
 
