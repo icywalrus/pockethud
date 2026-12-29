@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6.5.1</title>
+  <title>PocketHUD v6.5.2</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -213,7 +213,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.5.1</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.5.2</span>
             </div>
             <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
@@ -259,7 +259,7 @@
           <span id="cooldownBadge" class="hidden text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border shrink-0"></span>
         </div>
         <div class="flex gap-1.5">
-          <input id="simSpeechInput" type="text" placeholder="Test speech (e.g. What does a chickadee look like?)" class="flex-1 min-w-0 hud-surface border rounded-xl px-2.5 py-1.5 text-xs hud-text focus:outline-none" />
+          <input id="simSpeechInput" type="text" placeholder="Test speech (e.g. How does a heat pump work?)" class="flex-1 min-w-0 hud-surface border rounded-xl px-2.5 py-1.5 text-xs hud-text focus:outline-none" />
           <button id="sendSimSpeechBtn" type="button" class="px-3 py-1.5 rounded-xl accent-bg text-xs font-bold active:scale-95 transition shrink-0">Send Line</button>
         </div>
       </div>
@@ -501,7 +501,7 @@
 
   <script>
     const PocketHUD = (() => {
-      const VERSION = '6.5.1';
+      const VERSION = '6.5.2';
       const STORAGE_KEYS = {
         settings: 'pockethud_v5_settings',
         history: 'pockethud_v5_history',
@@ -512,7 +512,7 @@
 
       const DEFAULT_TRIGGERS = {
         verify: ['fact check', 'double check that', 'is that true', 'call bs on that', 'no way that', 'verify that', 'is it true', 'are you sure', 'actually true', 'source on that'],
-        explain: ['tldr', 'long story short', 'what even is', 'what is that again', 'how does that work', 'i wonder', "what's", 'whats', 'what is', 'what was', 'what are', 'what were', 'what does', 'what did', 'what happened', 'what kind of', "why's", 'whys', 'why is', 'why was', 'why are', 'why did', 'why does', 'why do', 'why would', 'how come', "how's", 'hows', 'how is', 'how was', 'how did', 'how do', 'how many', 'how much', 'how long'],
+        explain: ['tldr', 'long story short', 'what even is', 'what is that again', 'how does that work', 'how does it work', 'how does', 'how do', 'how did', 'i wonder', "what's", 'whats', 'what is', 'what was', 'what are', 'what were', 'what does', 'what did', 'what happened', 'what kind of', "why's", 'whys', 'why is', 'why was', 'why are', 'why did', 'why does', 'why do', 'why would', 'how come', "how's", 'hows', 'how is', 'how was', 'how did', 'how do', 'how many', 'how much', 'how long'],
         visual: ['pull up', 'pull that up', 'show me', 'look like', 'what does', 'where is that', 'that clip where', "where's", 'wheres', 'where is', 'where was', 'where are', 'where did', 'where do', 'where does', 'where can', 'where is that from'],
         lookup: ['difference between', 'versus', 'compare', "i'm blanking on", 'when did', "who's", 'whos', 'who is', 'who was', 'who are', 'who were', 'who did', 'who made', 'who played', 'who wrote', 'who owns', 'who invented', "when's", 'whens', 'when is', 'when was', 'when does', 'how long ago', 'what year', 'what date'],
       };
@@ -706,6 +706,8 @@
               }
             }
           }
+          const howMatch = clean.match(/^(how\s+(?:does|do|did|is|are|was|were|can|could|would))\b/i);
+          if (howMatch) return { category: 'explain', phrase: howMatch[1].toLowerCase() };
           return null;
         },
         highlight: (text) => {
