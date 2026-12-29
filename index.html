@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6.5.0</title>
+  <title>PocketHUD v6.5.1</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -213,7 +213,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.5.0</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.5.1</span>
             </div>
             <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
@@ -501,7 +501,7 @@
 
   <script>
     const PocketHUD = (() => {
-      const VERSION = '6.5.0';
+      const VERSION = '6.5.1';
       const STORAGE_KEYS = {
         settings: 'pockethud_v5_settings',
         history: 'pockethud_v5_history',
@@ -621,7 +621,7 @@
         settings: { ...defaultSettings(), ...Storage.readJSON(STORAGE_KEYS.settings, {}) },
         history: Storage.readJSON(STORAGE_KEYS.history, []),
         session: normalizeSession(Storage.readJSON(STORAGE_KEYS.session, null)),
-        undoQueue: new Map(), // cardId -> { card, index, timer }
+        undoQueue: new Map(),
         listening: false,
         muted: false,
         lastTriggerAt: 0,
@@ -681,23 +681,7 @@
           SessionView.persist();
           SessionView.syncHistory(false);
           UI.renderAll();
-          UI.toast('Card removed from Live & Notes. Undo in Cards feed within 7s.', 'info');
-        },
-        undoDelete: (cardId) => {
-          const entry = state.undoQueue.get(cardId);
-          if (!entry) return;
-          clearTimeout(entry.timer);
-          state.undoQueue.delete(cardId);
-          state.session.cards.splice(Math.min(entry.index, state.session.cards.length), 0, entry.card);
-          if (entry.card.sourceLineId) {
-            state.session.dismissedLineIds = state.session.dismissedLineIds.filter((id) => id !== entry.card.sourceLineId);
-          }
-          state.justReadyCardId = cardId;
-          setTimeout(() => { if (state.justReadyCardId === cardId) state.justReadyCardId = null; }, 450);
-          SessionView.persist();
-          SessionView.syncHistory(false);
-          UI.renderAll();
-          UI.toast('Card restored.', 'success');
+          UI.toast('Card removed from Live & Notes.', 'info');
         },
       };
 
@@ -750,34 +734,39 @@
           /\b(what|how)\s+(does|do|did|would)\s+.+?\s+look(s)?\s+like\b|\b(appearance|uniform|outfit|costume|armor|design|colors?|skin|plumage|fur)\b|\b(photo|picture|image|portrait|screenshot)\s+of\b|\b(show me|pull up|pull that up)\b/i.test(q),
         guessSubject: (q) => (q.match(/what does (?:a |an |the )?(.+?) look like/i)?.[1] || q.match(/(?:show me|pull up|picture of|photo of) (?:a |an |the )?(.+)/i)?.[1] || '').replace(/[?!.]+$/, '').trim(),
         guessKind: (q) => /\b(anime|manga|character|vtuber|clevatess|shonen|isekai|teen titans)\b/i.test(q) ? 'anime' : 'general',
+        sanitizeSubject: (s) => String(s || '')
+          .replace(/\b(what|how)\s+(does|do|did)\s+/i, '')
+          .replace(/\s+look(s)?\s+like\b/i, '')
+          .replace(/\b(from|in)\s+(the\s+)?(anime|manga|show|series|game|movie|pokemon|pokémon)\b/i, ' ')
+          .replace(/\b(perched|sitting|standing|flying|resting|posing|closeup|close-up|photograph|photo|picture|image|portrait|bird|birds|animal|animals|character)\b/gi, ' ')
+          .replace(/^(a|an|the)\s+/i, '')
+          .replace(/[?!.]+$/g, '')
+          .replace(/\s+/g, ' ')
+          .trim(),
         resolve: async (imageQuery, kind, fallbackQuery) => {
           if (!navigator.onLine || kind === 'none') return '';
-          const clean = (s) => String(s || '').replace(/\b(what|how)\s+(does|do|did)\s+/i, '').replace(/\s+look(s)?\s+like\b/i, '').replace(/^(a|an|the)\s+/i, '').replace(/[?!.]+$/g, '').trim();
-          const subjects = [...new Set([clean(imageQuery), clean(fallbackQuery)].filter(Boolean))];
+          const subjects = [...new Set([Media.sanitizeSubject(imageQuery), Media.sanitizeSubject(fallbackQuery)].filter(Boolean))];
           for (const subj of subjects) {
-            const wikiSummary = async () => {
-              const d = await Media.fetchJSON(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(subj)}`);
-              return d?.thumbnail?.source || d?.originalimage?.source || '';
-            };
-            const wikiSearch = async () => {
-              const s = await Media.fetchJSON(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(subj)}&format=json&origin=*`);
-              const title = s?.query?.search?.[0]?.title;
-              if (!title) return '';
-              const d = await Media.fetchJSON(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
-              return d?.thumbnail?.source || '';
-            };
-            const aniList = async () => {
-              const d = await Media.fetchJSON('https://graphql.anilist.co', {
+            if (kind === 'anime') {
+              const ani = await Media.fetchJSON('https://graphql.anilist.co', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
                 body: JSON.stringify({ query: 'query($s:String){Character(search:$s){image{large}}Media(search:$s,type:ANIME){coverImage{extraLarge}}}', variables: { s: subj } }),
               });
-              return d?.data?.Character?.image?.large || d?.data?.Media?.coverImage?.extraLarge || '';
-            };
-            const order = kind === 'anime' ? [aniList, wikiSummary, wikiSearch] : [wikiSummary, wikiSearch, aniList];
-            const results = await Promise.all(order.map((fn) => fn()));
-            const hit = results.find((u) => u && !Media.badUrl(u));
-            if (hit) return hit;
+              const aniUrl = ani?.data?.Character?.image?.large || ani?.data?.Media?.coverImage?.extraLarge || '';
+              if (aniUrl && !Media.badUrl(aniUrl)) return aniUrl;
+            }
+            const summary = await Media.fetchJSON(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(subj)}`);
+            const sumUrl = summary?.thumbnail?.source || summary?.originalimage?.source || '';
+            if (sumUrl && !Media.badUrl(sumUrl)) return sumUrl;
+
+            const search = await Media.fetchJSON(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(subj)}&format=json&origin=*`);
+            const title = search?.query?.search?.[0]?.title;
+            if (title) {
+              const hit = await Media.fetchJSON(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
+              const hitUrl = hit?.thumbnail?.source || '';
+              if (hitUrl && !Media.badUrl(hitUrl)) return hitUrl;
+            }
           }
           return '';
         },
@@ -798,7 +787,7 @@
           const apiKey = (state.settings.apiKey || '').trim();
           if (!apiKey) {
             const wantsImg = Media.hasAppearanceIntent(query, category);
-            const imgQ = wantsImg ? Media.guessSubject(query) : '';
+            const imgQ = wantsImg ? Media.sanitizeSubject(Media.guessSubject(query)) : '';
             const imgKind = wantsImg ? Media.guessKind(query) : 'none';
             return {
               isError: false,
@@ -817,7 +806,7 @@
 
           const prompt = [
             'Return ONLY valid JSON with keys: title, verdict, bullets (3-4 short strings), expanded, sourceLabel, sourceUrl, queryTerm, imageQuery, imageKind ("general"|"anime"|"none").',
-            'Set imageQuery ONLY for explicit appearance questions; otherwise "".',
+            'For imageQuery, use ONLY the canonical entity/proper name (e.g., "Black-capped chickadee", "Eiffel Tower"). NEVER include poses, actions, lighting, or scene words (no perched, sitting, flying, bird, photo, portrait). Set imageQuery to "" for non-appearance questions.',
             `Category: ${category}`,
             parentCard ? `Prior card: ${parentCard.title} — ${parentCard.verdict} — ${(parentCard.bullets || []).join(' | ')}` : `Context: ${context}`,
             `Query: ${query}`,
@@ -847,7 +836,7 @@
               const txt = JSON.parse(raw)?.candidates?.[0]?.content?.parts?.[0]?.text || '';
               const parsed = JSON.parse((txt.match(/\{[\s\S]*\}/) || [txt])[0]);
               const wantsImg = parsed.imageKind !== 'none' && Media.hasAppearanceIntent(query, category);
-              const imgQ = wantsImg ? String(parsed.imageQuery || '').trim() : '';
+              const imgQ = wantsImg ? Media.sanitizeSubject(parsed.imageQuery || '') : '';
               const imgKind = wantsImg ? (['general', 'anime'].includes(parsed.imageKind) ? parsed.imageKind : Media.guessKind(query)) : 'none';
               return {
                 isError: false,
@@ -1213,12 +1202,13 @@
             document.getElementById('followUpInput').value = '';
             document.getElementById('followUpSheet').classList.remove('hidden');
           } else if (action === 'retry-photo') {
-            const subj = prompt('Retry photo lookup with subject/alias:', card.imageQuery || Media.guessSubject(card.query) || card.title);
+            const rawSubj = prompt('Retry photo lookup with subject/alias:', card.imageQuery || Media.sanitizeSubject(card.query) || card.title);
+            const subj = Media.sanitizeSubject(rawSubj);
             if (!subj) return;
             card.retryingPhoto = true; UI.renderCards();
-            const url = await Media.resolve(subj.trim(), Media.guessKind(`${card.query} ${subj}`), card.query);
+            const url = await Media.resolve(subj, Media.guessKind(`${card.query} ${subj}`), card.query);
             card.retryingPhoto = false;
-            if (url) { card.imageUrl = url; card.imageQuery = subj.trim(); UI.toast('Updated card photo.', 'success'); }
+            if (url) { card.imageUrl = url; card.imageQuery = subj; UI.toast('Updated card photo.', 'success'); }
             SessionView.persist(); UI.renderCards();
           } else if (action === 'share') {
             const txt = `${card.title}\n${card.verdict || ''}\n${(card.bullets || []).map((b) => '• ' + b).join('\n')}`;
