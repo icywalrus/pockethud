@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6.5.6</title>
+  <title>PocketHUD v6.5.7</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -124,26 +124,65 @@
     .hud-card.hero-card .card-bullets { font-size: 0.875rem; line-height: 1.42; }
     .hud-card.hero-card .card-bullets li { margin-bottom: 4px; }
 
-    /* Layout 1: Compact Ticker (tight scanner) */
-    #cardFeed[data-layout="compact"] { display: grid; grid-template-columns: 1fr; gap: 0.6rem; }
-    #cardFeed[data-layout="compact"] article { padding: 12px 14px; border-radius: 1.25rem; }
-    #cardFeed[data-layout="compact"] .hero-card { min-height: 0; padding: 14px 16px; }
-    #cardFeed[data-layout="compact"] .card-meta-box { margin-bottom: 0.5rem; padding: 6px 10px; }
-    #cardFeed[data-layout="compact"] .card-tldr { padding: 7px 12px; margin-bottom: 0.5rem; }
-    #cardFeed[data-layout="compact"] .card-tldr-val { font-size: 0.95rem; }
-    #cardFeed[data-layout="compact"] .card-media-img { max-height: 120px; }
-
-    /* Layout 2: Visual Producer (media-first broadcast deck) */
-    #cardFeed[data-layout="visual"] article { padding: 0; overflow: hidden; border-radius: 1.75rem; }
-    #cardFeed[data-layout="visual"] .card-body-pad { padding: 16px 18px; }
-    #cardFeed[data-layout="visual"] .hero-card { border-width: 2px; border-color: var(--accent); }
-    #cardFeed[data-layout="visual"] .card-media-btn { margin-bottom: 0; border-radius: 0; border-left: 0; border-right: 0; border-top: 0; }
-    #cardFeed[data-layout="visual"] .card-media-img { max-height: 320px; width: 100%; object-fit: cover; }
-    #cardFeed[data-layout="visual"] .card-delete-btn { background: rgba(15, 23, 42, 0.65); color: #fff; }
-
-    /* Layout 3: Split Dashboard (pinned transcript + crisp desk cards) */
+    /* Layout 1: Split Dashboard (no Live transcript panel; crisp top accent bar) */
     #cardFeed[data-layout="split"] article { border-top: 3px solid var(--accent); }
     #cardFeed[data-layout="split"] .card-meta-row { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+
+    /* Layout 2: Timeline Rail (vertical rail + branching follow-ups) */
+    #cardFeed[data-layout="timeline"] {
+      position: relative;
+      padding-left: 26px;
+    }
+    #cardFeed[data-layout="timeline"]::before {
+      content: '';
+      position: absolute;
+      left: 9px;
+      top: 12px;
+      bottom: 12px;
+      width: 2px;
+      background: var(--accent-border);
+      border-radius: 999px;
+    }
+    #cardFeed[data-layout="timeline"] article::before {
+      content: '';
+      position: absolute;
+      left: -21px;
+      top: 22px;
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--accent);
+      border: 2px solid var(--bg-main);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+    #cardFeed[data-layout="timeline"] article.chain-card {
+      margin-left: 18px;
+      border-left: 3px solid var(--accent);
+    }
+    #cardFeed[data-layout="timeline"] article.chain-card::before {
+      left: -28px;
+      width: 20px;
+      height: 2px;
+      top: 26px;
+      border-radius: 0;
+      border: none;
+      box-shadow: none;
+      background: var(--accent-border);
+    }
+
+    /* Layout 3: Hero + Accordion Feed */
+    #cardFeed[data-layout="accordion"] article.acc-collapsed {
+      padding: 12px 14px;
+      cursor: pointer;
+    }
+    #cardFeed[data-layout="accordion"] article.acc-collapsed:hover {
+      border-color: var(--accent-border);
+    }
+    #cardFeed[data-layout="accordion"] .acc-toggle-pill {
+      min-height: 24px !important;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
 
     .chain-card { border-left: 4px solid var(--accent); margin-left: 8px; }
 
@@ -234,7 +273,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.5.6</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.5.7</span>
             </div>
             <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
@@ -296,19 +335,11 @@
 
   <main class="flex-1 w-full max-w-2xl mx-auto px-3.5 pt-3 pb-24 min-w-0">
     <section id="tab-live" class="space-y-3 min-w-0">
-      <div id="splitTranscriptPanel" class="hidden hud-card rounded-3xl p-3.5">
-        <div class="flex items-center justify-between mb-1.5">
-          <span class="text-xs font-bold uppercase tracking-wide accent-text">Transcript</span>
-          <span id="splitCooldownBadge" class="hidden text-[11px] font-mono px-2 py-0.5 rounded-full accent-soft border"></span>
-        </div>
-        <div id="splitTranscriptFeed" class="max-h-40 overflow-y-auto space-y-1 text-xs hud-muted"><p>No lines yet.</p></div>
-      </div>
-
       <div id="emptyState" class="py-10 text-center hud-card rounded-3xl px-4">
         <p id="emptyStateText" class="text-sm font-semibold hud-muted">No cards yet. Ask a who/what/where/when/why question or use Send Line.</p>
       </div>
 
-      <div id="cardFeed" data-layout="compact" class="space-y-3"></div>
+      <div id="cardFeed" data-layout="split" class="space-y-3"></div>
     </section>
 
     <section id="tab-transcript" class="hidden space-y-3 min-w-0">
@@ -460,9 +491,9 @@
       <div>
         <div class="text-xs font-bold hud-muted mb-2">Layout</div>
         <div class="space-y-1.5">
-          <button type="button" data-layout-val="compact" class="layout-opt w-full text-left p-2.5 rounded-2xl hud-surface border text-xs"><div class="font-bold hud-text">Compact Ticker</div><div class="text-xs hud-muted">Tight scanner cards, slim TLDR, compact thumbnails.</div></button>
-          <button type="button" data-layout-val="visual" class="layout-opt w-full text-left p-2.5 rounded-2xl hud-surface border text-xs"><div class="font-bold hud-text">Visual Producer</div><div class="text-xs hud-muted">Edge-to-edge hero media above the verdict like a deck.</div></button>
-          <button type="button" data-layout-val="split" class="layout-opt w-full text-left p-2.5 rounded-2xl hud-surface border text-xs"><div class="font-bold hud-text">Split Dashboard</div><div class="text-xs hud-muted">Pinned transcript feed + accent-barred desk cards.</div></button>
+          <button type="button" data-layout-val="split" class="layout-opt w-full text-left p-2.5 rounded-2xl hud-surface border text-xs"><div class="font-bold hud-text">Split Dashboard</div><div class="text-xs hud-muted">Clean accent-barred desk cards (no Live transcript panel).</div></button>
+          <button type="button" data-layout-val="timeline" class="layout-opt w-full text-left p-2.5 rounded-2xl hud-surface border text-xs"><div class="font-bold hud-text">Timeline Rail</div><div class="text-xs hud-muted">Vertical timestamp rail with branching follow-up chains.</div></button>
+          <button type="button" data-layout-val="accordion" class="layout-opt w-full text-left p-2.5 rounded-2xl hud-surface border text-xs"><div class="font-bold hud-text">Hero + Accordion</div><div class="text-xs hud-muted">Latest card is full hero; older cards collapse to Title + TLDR.</div></button>
         </div>
       </div>
 
@@ -522,8 +553,9 @@
 
   <script>
     const PocketHUD = (() => {
-      const VERSION = '6.5.6';
+      const VERSION = '6.5.7';
       const MODEL_CANDIDATES = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.0-flash-lite'];
+      const VALID_LAYOUTS = new Set(['split', 'timeline', 'accordion']);
       const STORAGE_KEYS = {
         settings: 'pockethud_v5_settings',
         history: 'pockethud_v5_history',
@@ -602,9 +634,11 @@
       })();
 
       const defaultSettings = () => ({
-        theme: 'cloud', accent: 'sky', layout: 'compact', fontSize: 'normal',
+        theme: 'cloud', accent: 'sky', layout: 'split', fontSize: 'normal',
         cooldown: 6, haptic: true, wakeLock: false, apiKey: '', customTriggers: [],
       });
+
+      const normalizeLayout = (val) => VALID_LAYOUTS.has(val) ? val : 'split';
 
       const createEmptySession = () => ({
         id: makeId('sess'),
@@ -645,11 +679,13 @@
         };
       };
 
+      const rawSettings = Storage.readJSON(STORAGE_KEYS.settings, {});
       const state = {
-        settings: { ...defaultSettings(), ...Storage.readJSON(STORAGE_KEYS.settings, {}) },
+        settings: { ...defaultSettings(), ...rawSettings, layout: normalizeLayout(rawSettings.layout) },
         history: Storage.readJSON(STORAGE_KEYS.history, []),
         session: normalizeSession(Storage.readJSON(STORAGE_KEYS.session, null)),
         undoQueue: new Map(),
+        expandedAccordionIds: new Set(),
         listening: false,
         muted: false,
         lastTriggerAt: 0,
@@ -692,6 +728,7 @@
           const idx = state.session.cards.findIndex((c) => c.id === cardId);
           if (idx === -1) return;
           const [card] = state.session.cards.splice(idx, 1);
+          state.expandedAccordionIds.delete(cardId);
 
           const dismissed = SessionView.dismissedSet();
           if (card.sourceLineId) dismissed.add(card.sourceLineId);
@@ -980,10 +1017,11 @@
         },
         applySettings: () => {
           const s = state.settings;
+          s.layout = normalizeLayout(s.layout);
           document.body.setAttribute('data-theme', s.theme);
           document.body.setAttribute('data-accent', s.accent);
           document.body.setAttribute('data-font', s.fontSize);
-          document.getElementById('cardFeed').setAttribute('data-layout', s.layout || 'compact');
+          document.getElementById('cardFeed').setAttribute('data-layout', s.layout);
           document.querySelectorAll('.theme-swatch').forEach((el) => el.classList.toggle('active-ring', el.dataset.themeVal === s.theme));
           document.querySelectorAll('.layout-opt').forEach((el) => el.classList.toggle('active-ring', el.dataset.layoutVal === s.layout));
           document.querySelectorAll('.font-opt').forEach((el) => el.classList.toggle('active-ring', el.dataset.fontVal === s.fontSize));
@@ -996,7 +1034,6 @@
           keyEl.textContent = s.apiKey ? 'Gemini live' : 'Fallback mode';
           keyEl.className = 'text-xs font-semibold ' + (s.apiKey ? 'text-emerald-500' : 'hud-muted');
           document.getElementById('wakeBadgeBtn').classList.toggle('accent-text', Boolean(s.wakeLock));
-          document.getElementById('splitTranscriptPanel').classList.toggle('hidden', s.layout !== 'split');
           document.getElementById('customTrigList').innerHTML = (s.customTriggers || []).length
             ? s.customTriggers.map((t, i) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full accent-soft border text-xs font-semibold">${escapeHtml(t.phrase)}<button type="button" data-trig-idx="${i}" class="del-trig-btn hover:text-rose-500"><i class="fa-solid fa-xmark"></i></button></span>`).join('')
             : '<span class="text-xs hud-muted">None added.</span>';
@@ -1004,7 +1041,7 @@
         renderCards: () => {
           const feed = document.getElementById('cardFeed');
           const empty = document.getElementById('emptyState');
-          const layout = state.settings.layout || 'compact';
+          const layout = normalizeLayout(state.settings.layout);
           feed.setAttribute('data-layout', layout);
           const cards = state.session.cards;
           if (!cards.length) { empty.classList.remove('hidden'); feed.innerHTML = ''; return; }
@@ -1013,65 +1050,87 @@
             const isLatest = i === 0;
             const delBtn = `<button type="button" data-action="delete" data-id="${escapeHtml(card.id)}" class="card-action card-delete-btn absolute top-3 right-3 z-10 hud-muted hover:text-rose-500 transition" aria-label="Delete card"><i class="fa-solid fa-xmark text-xs"></i></button>`;
             if (card.loading) {
-              return `<article class="relative hud-card ${isLatest ? 'hero-card' : ''} ${card.parentCardId ? 'chain-card' : ''} rounded-3xl p-4 pr-12 space-y-2.5">${delBtn}<div class="card-body-pad flex items-center gap-2.5 text-sm hud-muted"><span class="hud-spinner"></span><span class="truncate">Searching: ${escapeHtml(card.query)}</span></div></article>`;
+              return `<article class="relative hud-card ${isLatest ? 'hero-card' : ''} ${card.parentCardId ? 'chain-card' : ''} rounded-3xl p-4 pr-12 space-y-2.5">${delBtn}<div class="flex items-center gap-2.5 text-sm hud-muted"><span class="hud-spinner"></span><span class="truncate">Searching: ${escapeHtml(card.query)}</span></div></article>`;
             }
+
+            const isAccordionCollapsed = layout === 'accordion' && !isLatest && !state.expandedAccordionIds.has(card.id);
+            if (isAccordionCollapsed) {
+              return `
+                <article data-action="toggle-acc" data-id="${escapeHtml(card.id)}" class="card-action relative hud-card acc-collapsed ${card.parentCardId ? 'chain-card' : ''} ${card.isError ? 'border-rose-500/40' : ''} rounded-2xl pr-10 space-y-1">
+                  ${delBtn}
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-medium hud-muted truncate">${escapeHtml(card.title)}</span>
+                    <span class="text-[11px] font-mono hud-muted shrink-0">${escapeHtml(card.time)}</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm font-extrabold truncate ${card.isError ? 'text-rose-500' : 'accent-text'}">${escapeHtml(card.verdict || card.category)}</span>
+                    <span class="acc-toggle-pill text-[10px] font-bold uppercase accent-soft border shrink-0">Expand</span>
+                  </div>
+                </article>
+              `;
+            }
+
             const url = card.sourceUrl || `https://www.google.com/search?q=${encodeURIComponent(card.queryTerm || card.title)}`;
             const rabbitChips = (card.followUps && card.followUps.length)
               ? `<div class="mt-3 flex flex-wrap gap-1.5">${card.followUps.map((q) => `<button type="button" data-action="rabbit-hole" data-id="${escapeHtml(card.id)}" data-query="${escapeHtml(q)}" class="card-action px-2.5 py-1.5 rounded-2xl accent-soft border text-[11px] font-bold text-left leading-snug active:scale-95 transition"><i class="fa-solid fa-sparkles mr-1 opacity-80"></i>${escapeHtml(q)}</button>`).join('')}</div>`
               : '';
             const mediaBlock = card.retryingPhoto
-              ? '<div class="card-media-btn mb-3 rounded-2xl border hud-border px-3 py-4 flex items-center gap-2 text-xs hud-muted"><span class="hud-spinner"></span><span>Retrying photo lookup…</span></div>'
+              ? '<div class="mb-3 rounded-2xl border hud-border px-3 py-4 flex items-center gap-2 text-xs hud-muted"><span class="hud-spinner"></span><span>Retrying photo lookup…</span></div>'
               : (card.imageUrl
-                ? `<button type="button" data-action="view-image" data-id="${escapeHtml(card.id)}" class="card-action card-media-btn block w-full mb-3 rounded-2xl border hud-border bg-slate-950/5 overflow-hidden"><img src="${escapeHtml(card.imageUrl)}" alt="${escapeHtml(card.imageQuery || card.title)}" loading="lazy" onerror="this.closest('button').remove()" class="card-media-img w-full max-h-64 object-contain mx-auto" /></button>`
+                ? `<button type="button" data-action="view-image" data-id="${escapeHtml(card.id)}" class="card-action block w-full mb-3 rounded-2xl border hud-border bg-slate-950/5 overflow-hidden"><img src="${escapeHtml(card.imageUrl)}" alt="${escapeHtml(card.imageQuery || card.title)}" loading="lazy" onerror="this.closest('button').remove()" class="w-full max-h-64 object-contain mx-auto" /></button>`
                 : '');
-            const tldrBlock = `<div class="card-tldr mb-3 rounded-2xl border px-4 py-2.5 ${card.isError ? 'bg-rose-500/15 border-rose-500/40 text-rose-500' : 'accent-soft border'}">
+            const tldrBlock = `<div class="mb-3 rounded-2xl border px-4 py-2.5 ${card.isError ? 'bg-rose-500/15 border-rose-500/40 text-rose-500' : 'accent-soft border'}">
               <div class="text-[10px] font-extrabold uppercase tracking-wider opacity-75 mb-0.5">TLDR</div>
-              <div class="card-tldr-val whitespace-normal break-words text-base sm:text-lg font-extrabold leading-snug">${escapeHtml(card.verdict || card.category)}</div>
+              <div class="whitespace-normal break-words text-base sm:text-lg font-extrabold leading-snug">${escapeHtml(card.verdict || card.category)}</div>
             </div>`;
+            const collapseBtn = (layout === 'accordion' && !isLatest)
+              ? `<button type="button" data-action="toggle-acc" data-id="${escapeHtml(card.id)}" class="card-action acc-toggle-pill text-[10px] font-bold uppercase hud-surface border hud-muted">Collapse</button>`
+              : '';
+
             return `
               <article class="relative hud-card ${isLatest ? 'hero-card' : ''} ${card.id === state.justReadyCardId ? 'card-pop-ready' : ''} ${card.parentCardId ? 'chain-card' : ''} ${card.isError ? 'border-rose-500/40' : ''} rounded-3xl p-4">
                 ${delBtn}
-                ${layout === 'visual' ? mediaBlock : ''}
-                <div class="card-body-pad">
-                  <div class="card-meta-box hud-surface border rounded-2xl px-3 py-2 mr-9 mb-3.5 space-y-1">
-                    <div class="card-meta-row flex items-center justify-between gap-2">
-                      <div class="flex items-center gap-1.5 min-w-0">
-                        ${isLatest ? '<span class="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full accent-bg shrink-0">Last Triggered</span>' : ''}
-                        ${card.edited ? '<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-full accent-soft border shrink-0">Edited</span>' : ''}
-                        <span class="text-xs hud-muted truncate">${escapeHtml(card.phrase || '')}</span>
-                      </div>
-                      <span class="text-xs font-mono hud-muted shrink-0">${escapeHtml(card.time)}</span>
+                <div class="hud-surface border rounded-2xl px-3 py-2 mr-9 mb-3.5 space-y-1">
+                  <div class="card-meta-row flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      ${isLatest ? '<span class="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full accent-bg shrink-0">Last Triggered</span>' : ''}
+                      ${card.edited ? '<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-full accent-soft border shrink-0">Edited</span>' : ''}
+                      <span class="text-xs hud-muted truncate">${escapeHtml(card.phrase || '')}</span>
                     </div>
-                    ${card.parentCardId ? `<div class="text-[11px] font-semibold accent-text truncate">Chain #${escapeHtml(card.chainStep || 2)} • ${escapeHtml(card.parentTitle || '')}</div>` : ''}
-                    <h3 class="text-xs font-medium hud-muted leading-snug">${escapeHtml(card.title)}</h3>
+                    <div class="flex items-center gap-2 shrink-0">
+                      ${collapseBtn}
+                      <span class="text-xs font-mono hud-muted">${escapeHtml(card.time)}</span>
+                    </div>
                   </div>
-                  ${tldrBlock}
-                  ${layout !== 'visual' ? mediaBlock : ''}
-                  <ul class="card-bullets space-y-1 text-xs hud-muted leading-snug">${(card.bullets || []).map((b) => `<li class="flex items-start gap-2"><span class="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style="background:${card.isError ? '#f43f5e' : 'var(--accent)'}"></span><span>${escapeHtml(b)}</span></li>`).join('')}</ul>
-                  ${rabbitChips}
-                  ${card.expandedOpen ? `<div class="mt-3 pt-3 border-t hud-border text-sm hud-muted leading-relaxed break-words">${escapeHtml(card.expanded || '')}</div>` : ''}
-                  <div class="mt-3 pt-2.5 border-t hud-border space-y-2 text-xs">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      <button type="button" data-action="followup" data-id="${escapeHtml(card.id)}" class="card-action px-2.5 py-1 rounded-xl accent-soft border font-bold active:scale-95 transition">
-                        <i class="fa-solid fa-reply mr-1"></i>Follow Up
-                      </button>
-                      <button type="button" data-action="retry-query" data-id="${escapeHtml(card.id)}" class="card-action px-2.5 py-1 rounded-xl hud-surface border font-semibold ${card.isError ? 'text-rose-500 border-rose-500/40' : 'hud-text'} active:scale-95 transition" title="Resubmit query">
-                        <i class="fa-solid fa-arrows-rotate mr-1"></i>Retry
-                      </button>
-                      <button type="button" data-action="retry-photo" data-id="${escapeHtml(card.id)}" class="card-action px-2.5 py-1 rounded-xl hud-surface border font-semibold hud-muted hover:hud-text active:scale-95 transition" title="Retry photo">
-                        <i class="fa-solid fa-image mr-1"></i>Photo
-                      </button>
-                      ${isLatest ? `<button type="button" data-action="edit" data-id="${escapeHtml(card.id)}" class="card-action px-2.5 py-1 rounded-xl hud-surface border font-semibold hud-muted hover:hud-text active:scale-95 transition"><i class="fa-solid fa-pen mr-1"></i>Edit</button>` : ''}
+                  ${card.parentCardId ? `<div class="text-[11px] font-semibold accent-text truncate">Chain #${escapeHtml(card.chainStep || 2)} • ${escapeHtml(card.parentTitle || '')}</div>` : ''}
+                  <h3 class="text-xs font-medium hud-muted leading-snug">${escapeHtml(card.title)}</h3>
+                </div>
+                ${tldrBlock}
+                ${mediaBlock}
+                <ul class="card-bullets space-y-1 text-xs hud-muted leading-snug">${(card.bullets || []).map((b) => `<li class="flex items-start gap-2"><span class="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style="background:${card.isError ? '#f43f5e' : 'var(--accent)'}"></span><span>${escapeHtml(b)}</span></li>`).join('')}</ul>
+                ${rabbitChips}
+                ${card.expandedOpen ? `<div class="mt-3 pt-3 border-t hud-border text-sm hud-muted leading-relaxed break-words">${escapeHtml(card.expanded || '')}</div>` : ''}
+                <div class="mt-3 pt-2.5 border-t hud-border space-y-2 text-xs">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <button type="button" data-action="followup" data-id="${escapeHtml(card.id)}" class="card-action px-2.5 py-1 rounded-xl accent-soft border font-bold active:scale-95 transition">
+                      <i class="fa-solid fa-reply mr-1"></i>Follow Up
+                    </button>
+                    <button type="button" data-action="retry-query" data-id="${escapeHtml(card.id)}" class="card-action px-2.5 py-1 rounded-xl hud-surface border font-semibold ${card.isError ? 'text-rose-500 border-rose-500/40' : 'hud-text'} active:scale-95 transition" title="Resubmit query">
+                      <i class="fa-solid fa-arrows-rotate mr-1"></i>Retry
+                    </button>
+                    <button type="button" data-action="retry-photo" data-id="${escapeHtml(card.id)}" class="card-action px-2.5 py-1 rounded-xl hud-surface border font-semibold hud-muted hover:hud-text active:scale-95 transition" title="Retry photo">
+                      <i class="fa-solid fa-image mr-1"></i>Photo
+                    </button>
+                    ${isLatest ? `<button type="button" data-action="edit" data-id="${escapeHtml(card.id)}" class="card-action px-2.5 py-1 rounded-xl hud-surface border font-semibold hud-muted hover:hud-text active:scale-95 transition"><i class="fa-solid fa-pen mr-1"></i>Edit</button>` : ''}
+                  </div>
+                  <div class="flex items-center justify-between gap-2 pt-0.5">
+                    <div class="flex items-center gap-3">
+                      <button type="button" data-action="expand" data-id="${escapeHtml(card.id)}" class="card-action font-semibold hud-muted hover:hud-text transition">${card.expandedOpen ? 'Less' : '+ More'}</button>
+                      <button type="button" data-action="share" data-id="${escapeHtml(card.id)}" class="card-action font-semibold hud-muted hover:hud-text transition"><i class="fa-solid fa-share-nodes mr-1"></i>Share</button>
                     </div>
-                    <div class="flex items-center justify-between gap-2 pt-0.5">
-                      <div class="flex items-center gap-3">
-                        <button type="button" data-action="expand" data-id="${escapeHtml(card.id)}" class="card-action font-semibold hud-muted hover:hud-text transition">${card.expandedOpen ? 'Less' : '+ More'}</button>
-                        <button type="button" data-action="share" data-id="${escapeHtml(card.id)}" class="card-action font-semibold hud-muted hover:hud-text transition"><i class="fa-solid fa-share-nodes mr-1"></i>Share</button>
-                      </div>
-                      <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="font-semibold accent-text truncate max-w-[48%]">
-                        ${escapeHtml(card.sourceLabel || 'Source')} <i class="fa-solid fa-arrow-up-right-from-square text-[10px] ml-0.5 opacity-80"></i>
-                      </a>
-                    </div>
+                    <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="font-semibold accent-text truncate max-w-[48%]">
+                      ${escapeHtml(card.sourceLabel || 'Source')} <i class="fa-solid fa-arrow-up-right-from-square text-[10px] ml-0.5 opacity-80"></i>
+                    </a>
                   </div>
                 </div>
               </article>
@@ -1103,14 +1162,6 @@
             box.innerHTML = '';
           }
         },
-        renderSplit: () => {
-          const lines = SessionView.activeLines();
-          const feed = document.getElementById('splitTranscriptFeed');
-          feed.innerHTML = lines.length
-            ? lines.slice(-20).map((l) => `<p><span class="font-mono text-[11px] hud-muted mr-1.5">${escapeHtml(l.time)}</span>${Triggers.highlight(l.text)}</p>`).join('')
-            : '<p>No lines yet.</p>';
-          feed.scrollTop = feed.scrollHeight;
-        },
         renderHistory: () => {
           const q = normText(document.getElementById('historySearch').value);
           const list = state.history.filter((s) => !q || [s.dateStr, ...(s.transcript || []).map((t) => t.text), ...(s.cards || []).map((c) => c.title)].join(' ').toLowerCase().includes(q));
@@ -1119,7 +1170,7 @@
             ? list.map((s) => `<div class="hud-card rounded-3xl p-4 flex items-center justify-between gap-2"><div><div class="text-xs font-extrabold hud-text">${escapeHtml(s.dateStr)}</div><div class="text-xs hud-muted">${(s.transcript || []).length} lines • ${(s.cards || []).length} cards</div></div><div class="flex gap-1.5"><button type="button" data-load-sess="${escapeHtml(s.id)}" class="load-sess-btn px-3 py-1.5 rounded-xl accent-soft border text-xs font-bold">Open</button><button type="button" data-del-sess="${escapeHtml(s.id)}" class="del-sess-btn px-2.5 py-1.5 rounded-xl hud-surface border text-xs text-rose-500"><i class="fa-solid fa-trash"></i></button></div></div>`).join('')
             : '<div class="hud-card rounded-3xl p-6 text-center text-xs hud-muted">No saved sessions.</div>';
         },
-        renderAll: () => { UI.renderCards(); UI.renderNotes(); UI.renderSplit(); UI.renderHistory(); },
+        renderAll: () => { UI.renderCards(); UI.renderNotes(); UI.renderHistory(); },
       };
 
       const exportNotesText = () => [
@@ -1144,10 +1195,10 @@
         const { parentCard = null, bypassCooldown = false, sourceLineId = null } = opts;
         if (!bypassCooldown) {
           state.lastTriggerAt = Date.now();
-          const badges = [document.getElementById('cooldownBadge'), document.getElementById('splitCooldownBadge')];
+          const badge = document.getElementById('cooldownBadge');
           const iv = setInterval(() => {
             const rem = Math.ceil((state.settings.cooldown * 1000 - (Date.now() - state.lastTriggerAt)) / 1000);
-            badges.forEach((b) => { if (b) { b.textContent = rem + 's'; b.classList.toggle('hidden', rem <= 0); } });
+            if (badge) { badge.textContent = rem + 's'; badge.classList.toggle('hidden', rem <= 0); }
             if (rem <= 0) clearInterval(iv);
           }, 250);
         }
@@ -1184,7 +1235,6 @@
         SessionView.persist();
         document.getElementById('transcriptTicker').innerHTML = Triggers.highlight(clean);
         UI.renderNotes();
-        UI.renderSplit();
         const match = Triggers.detect(clean);
         if (match && (Date.now() - state.lastTriggerAt) / 1000 >= state.settings.cooldown) {
           runLookup(clean, match.category, match.phrase, { sourceLineId: line.id });
@@ -1299,7 +1349,11 @@
           const { id, action } = btn.dataset;
           const card = state.session.cards.find((c) => c.id === id);
           if (!card) return;
-          if (action === 'delete') SessionView.deleteCard(id);
+          if (action === 'toggle-acc') {
+            if (state.expandedAccordionIds.has(id)) state.expandedAccordionIds.delete(id);
+            else state.expandedAccordionIds.add(id);
+            UI.renderCards();
+          } else if (action === 'delete') SessionView.deleteCard(id);
           else if (action === 'expand') { card.expandedOpen = !card.expandedOpen; SessionView.persist(); UI.renderCards(); }
           else if (action === 'view-image' && card.imageUrl) {
             document.getElementById('imageModalImg').src = card.imageUrl;
@@ -1398,6 +1452,7 @@
         document.getElementById('saveHistoryBtn').addEventListener('click', () => SessionView.syncHistory(true));
         document.getElementById('newSessionBtn').addEventListener('click', () => {
           SessionView.clearUndoTimers();
+          state.expandedAccordionIds.clear();
           state.session = createEmptySession();
           SessionView.persist(); UI.renderAll(); UI.toast('Started new session.');
         });
@@ -1407,7 +1462,7 @@
           const loadBtn = e.target.closest('.load-sess-btn');
           if (loadBtn) {
             const found = state.history.find((s) => s.id === loadBtn.dataset.loadSess);
-            if (found) { SessionView.clearUndoTimers(); state.session = normalizeSession(JSON.parse(JSON.stringify(found))); SessionView.persist(); UI.renderAll(); document.getElementById('nav-live').click(); }
+            if (found) { SessionView.clearUndoTimers(); state.expandedAccordionIds.clear(); state.session = normalizeSession(JSON.parse(JSON.stringify(found))); SessionView.persist(); UI.renderAll(); document.getElementById('nav-live').click(); }
             return;
           }
           const delBtn = e.target.closest('.del-sess-btn');
@@ -1432,11 +1487,11 @@
         document.getElementById('openSettingsBtn').addEventListener('click', () => { UI.applySettings(); settingsModal.classList.remove('hidden'); });
         ['closeSettingsBtn', 'doneSettingsBtn'].forEach((id) => document.getElementById(id).addEventListener('click', () => settingsModal.classList.add('hidden')));
 
-        const saveSettings = () => { Storage.writeJSON(STORAGE_KEYS.settings, state.settings); UI.applySettings(); UI.renderCards(); UI.renderSplit(); };
+        const saveSettings = () => { Storage.writeJSON(STORAGE_KEYS.settings, state.settings); UI.applySettings(); UI.renderCards(); };
         document.getElementById('saveApiKeyBtn').addEventListener('click', () => { state.settings.apiKey = document.getElementById('geminiApiKeyInput').value.trim(); saveSettings(); UI.toast('Saved API key.', 'success'); });
         document.querySelectorAll('.theme-swatch').forEach((b) => b.addEventListener('click', () => { state.settings.theme = b.dataset.themeVal; saveSettings(); }));
         document.querySelectorAll('.accent-swatch').forEach((b) => b.addEventListener('click', () => { state.settings.accent = b.dataset.accentVal; saveSettings(); }));
-        document.querySelectorAll('.layout-opt').forEach((b) => b.addEventListener('click', () => { state.settings.layout = b.dataset.layoutVal; saveSettings(); }));
+        document.querySelectorAll('.layout-opt').forEach((b) => b.addEventListener('click', () => { state.settings.layout = normalizeLayout(b.dataset.layoutVal); saveSettings(); }));
         document.querySelectorAll('.font-opt').forEach((b) => b.addEventListener('click', () => { state.settings.fontSize = b.dataset.fontVal; saveSettings(); }));
         document.getElementById('cooldownSlider').addEventListener('input', (e) => { state.settings.cooldown = Number(e.target.value) || 6; document.getElementById('cooldownValLabel').textContent = state.settings.cooldown + 's'; Storage.writeJSON(STORAGE_KEYS.settings, state.settings); });
         document.getElementById('hapticToggle').addEventListener('change', (e) => { state.settings.haptic = e.target.checked; saveSettings(); });
@@ -1464,9 +1519,10 @@
           try {
             const parsed = JSON.parse(await file.text());
             if (parsed.app !== 'PocketHUD' || !parsed.data) throw new Error('Invalid backup.');
-            state.settings = { ...defaultSettings(), ...parsed.data.settings, apiKey: state.settings.apiKey || '' };
+            state.settings = { ...defaultSettings(), ...parsed.data.settings, layout: normalizeLayout(parsed.data.settings?.layout), apiKey: state.settings.apiKey || '' };
             state.history = parsed.data.history || [];
             state.session = normalizeSession(parsed.data.session);
+            state.expandedAccordionIds.clear();
             Storage.writeJSON(STORAGE_KEYS.settings, state.settings);
             Storage.writeJSON(STORAGE_KEYS.history, state.history);
             SessionView.persist(); UI.applySettings(); UI.renderAll();
@@ -1488,6 +1544,7 @@
 
         document.getElementById('clearAllDataBtn').addEventListener('click', async () => {
           SessionView.clearUndoTimers();
+          state.expandedAccordionIds.clear();
           await Storage.clearAll();
           state.settings = defaultSettings(); state.history = []; state.session = createEmptySession();
           UI.applySettings(); UI.renderAll(); UI.toast('Cleared local data.');
@@ -1502,7 +1559,8 @@
             if (rec !== undefined) localStorage.setItem(key, JSON.stringify(rec));
           }
         }
-        state.settings = { ...defaultSettings(), ...Storage.readJSON(STORAGE_KEYS.settings, {}) };
+        const loaded = Storage.readJSON(STORAGE_KEYS.settings, {});
+        state.settings = { ...defaultSettings(), ...loaded, layout: normalizeLayout(loaded.layout) };
         state.history = Storage.readJSON(STORAGE_KEYS.history, []);
         state.session = normalizeSession(Storage.readJSON(STORAGE_KEYS.session, null));
         bindEvents();
