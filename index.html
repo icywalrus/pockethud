@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6.5.8</title>
+  <title>PocketHUD v6.5.9</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -151,7 +151,7 @@
       border-radius: 999px;
     }
 
-    .notes-scroll { max-height: 280px; overflow-y: auto; overscroll-behavior: contain; }
+    .notes-scroll { max-height: 420px; overflow-y: auto; overscroll-behavior: contain; }
 
     @keyframes hudSpin { to { transform: rotate(360deg); } }
     .hud-spinner {
@@ -228,7 +228,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.5.8</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.5.9</span>
             </div>
             <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
@@ -301,8 +301,8 @@
       <div class="hud-card rounded-3xl p-4 space-y-3 min-w-0">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="min-w-0">
-            <h2 class="text-sm font-extrabold hud-text">Notes &amp; Transcript</h2>
-            <p id="sessionMeta" class="text-xs hud-muted">0 lines • 0 cards</p>
+            <h2 class="text-sm font-extrabold hud-text">Show Notes</h2>
+            <p id="sessionMeta" class="text-xs hud-muted">0 lines • 0 cards • up to 50 bullets</p>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <button id="copyTranscriptBtn" type="button" class="px-3 py-1.5 rounded-xl hud-surface border text-xs font-semibold active:scale-95 transition">Copy</button>
@@ -312,17 +312,7 @@
 
         <button id="recapBtn" type="button" class="w-full py-2.5 px-4 rounded-2xl accent-bg font-bold text-xs active:scale-[0.98] transition">Generate Show Notes</button>
 
-        <div id="showNotesBox" class="hidden p-3.5 rounded-2xl hud-surface border space-y-1.5 text-xs break-words"></div>
-
-        <div class="space-y-1.5 min-w-0">
-          <div class="text-[11px] font-bold uppercase tracking-wide hud-muted">Your Questions &amp; Transcript</div>
-          <div id="fullTranscriptList" class="notes-scroll space-y-1.5 pr-1 text-xs min-w-0"></div>
-        </div>
-
-        <div class="space-y-1.5 min-w-0 pt-2 border-t hud-border">
-          <div class="text-[11px] font-bold uppercase tracking-wide accent-text">Active Card Notes</div>
-          <div id="notesCardsList" class="notes-scroll space-y-1.5 pr-1 text-xs min-w-0"></div>
-        </div>
+        <div id="showNotesBox" class="hidden p-3.5 rounded-2xl hud-surface border space-y-2 text-xs break-words notes-scroll"></div>
 
         <div class="pt-2 border-t hud-border flex gap-2">
           <button id="saveHistoryBtn" type="button" class="flex-1 py-2 rounded-2xl hud-surface border text-xs font-bold accent-text active:scale-95 transition">Save Session</button>
@@ -504,8 +494,9 @@
 
   <script>
     const PocketHUD = (() => {
-      const VERSION = '6.5.8';
-      const MODEL_CANDIDATES = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.0-flash-lite'];
+      const VERSION = '6.5.9';
+      const SHOW_NOTES_MAX_BULLETS = 50;
+      const MODEL_CANDIDATES = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
       const STORAGE_KEYS = {
         settings: 'pockethud_v5_settings',
         history: 'pockethud_v5_history',
@@ -621,7 +612,7 @@
           transcript,
           cards,
           dismissedLineIds: [...dismissedSet],
-          recap: Array.isArray(s.recap) ? s.recap : null,
+          recap: Array.isArray(s.recap) ? s.recap.slice(0, SHOW_NOTES_MAX_BULLETS) : null,
           recapUpdatedAt: s.recapUpdatedAt || '',
           recapStale: Boolean(s.recapStale),
         };
@@ -929,23 +920,33 @@
             return { isError: true, title: query.slice(0, 72), verdict: 'Parse Error', bullets: [msg], expanded: msg, sourceLabel: 'Search', sourceUrl: `https://www.google.com/search?q=${encoded}`, queryTerm: query, imageUrl: '', followUps: [] };
           }
         },
+        isPreambleLine: (line) => /^(?:here(?:'s| is)\b|sure[,!:\s]|below is\b|summary of\b|active notes\b|show notes\b)/i.test(line) && /[:.]$/.test(line),
         summarize: async (lines, cards) => {
           const apiKey = (state.settings.apiKey || '').trim();
           const stamp = new Date().toISOString();
           if (!apiKey) {
-            return [`Active transcript lines: ${lines.length}`, `Active cards: ${cards.length}`, ...cards.slice(0, 4).map((c) => `${c.verdict}: ${c.title}`)];
+            return cards.slice(0, SHOW_NOTES_MAX_BULLETS).map((c) => `${c.title}: ${c.verdict || (c.bullets || []).join(' • ')}`);
           }
           const prompt = [
-            `Summarize ONLY the current active notes (${cards.length} cards, ${lines.length} lines) into up to 6 concise bullets. Include every newer topic or follow-up card. Do NOT mention deleted topics.`,
+            `Distill ONLY the current active cards and follow-ups (${cards.length} cards, ${lines.length} transcript lines) into clean, note-taking bullets (at most ${SHOW_NOTES_MAX_BULLETS} bullets).`,
+            'Smart grouping rules:',
+            '- Group related cards, follow-ups, and overlapping details into a single concise bullet whenever they belong to the same topic or entity.',
+            '- Merge agreements, clarifications, and caveats rather than repeating the same point across separate bullets.',
+            '- Add extra bullets ONLY when they convey genuinely distinct facts, comparisons, caveats, or takeaways.',
+            '- Output ONLY bullet lines starting with "- ". NO intro sentence, NO title line, NO outro, NO code fences.',
             `Request nonce: ${stamp}`,
-            lines.length ? 'Transcript:\n' + lines.map((l) => l.text).join('\n') : '',
-            cards.length ? 'Active Cards:\n' + cards.map((c) => `- ${c.parentCardId ? '[Follow-up] ' : ''}${c.title} (${c.verdict || ''}): ${(c.bullets || []).join('; ')}`).join('\n') : '',
+            cards.length ? 'Active Cards:\n' + cards.map((c) => `- ${c.parentCardId ? `[Chain #${c.chainStep || 2} -> ${c.parentTitle || ''}] ` : ''}${c.title} (${c.verdict || ''}): ${(c.bullets || []).join('; ')}`).join('\n') : '',
+            lines.length ? 'Transcript context:\n' + lines.slice(-30).map((l) => l.text).join('\n') : '',
           ].filter(Boolean).join('\n\n');
 
           const call = await Gemini.callModels(apiKey, { contents: [{ parts: [{ text: prompt }] }] });
           if (!call.ok) throw new Error(call.detail);
           const txt = JSON.parse(call.raw)?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          const bullets = txt.split('\n').map((s) => s.replace(/^[-*•\d.)\s]+/, '').trim()).filter(Boolean).slice(0, 6);
+          const bullets = txt
+            .split('\n')
+            .map((s) => s.replace(/^\s*(?:[-*•]+|\d+[.)])\s*/, '').trim())
+            .filter((line) => line && !Gemini.isPreambleLine(line))
+            .slice(0, SHOW_NOTES_MAX_BULLETS);
           if (bullets.length) return bullets;
           throw new Error('Empty summary returned.');
         },
@@ -1090,15 +1091,10 @@
         renderNotes: () => {
           const lines = SessionView.activeLines();
           const cards = SessionView.activeCards();
-          document.getElementById('sessionMeta').textContent = `${lines.length} lines • ${cards.length} cards`;
-          document.getElementById('fullTranscriptList').innerHTML = lines.length
-            ? lines.map((l) => `<div class="p-2 rounded-xl hud-surface border break-words min-w-0"><span class="font-mono text-[11px] hud-muted mr-2">${escapeHtml(l.time)}</span>${Triggers.highlight(l.text)}</div>`).join('')
-            : '<p class="hud-muted text-center py-4">No transcript lines.</p>';
-          document.getElementById('notesCardsList').innerHTML = cards.length
-            ? cards.map((c) => `<div class="p-2.5 rounded-xl hud-surface border space-y-1 min-w-0"><div class="flex items-center justify-between gap-2 min-w-0"><span class="font-bold hud-text truncate">${escapeHtml(c.title || c.query)}</span><span class="text-[11px] font-mono accent-text shrink-0">${escapeHtml(c.verdict || '')}</span></div><p class="hud-muted leading-snug break-words">${escapeHtml((c.bullets || []).join(' • '))}</p></div>`).join('')
-            : '<p class="hud-muted text-center py-3">No active cards in notes.</p>';
+          const recapCount = Array.isArray(state.session.recap) ? state.session.recap.length : 0;
+          document.getElementById('sessionMeta').textContent = `${lines.length} lines • ${cards.length} cards • ${recapCount}/${SHOW_NOTES_MAX_BULLETS} bullets`;
           const box = document.getElementById('showNotesBox');
-          if (state.session.recap?.length) {
+          if (recapCount) {
             box.classList.remove('hidden');
             const staleBadge = state.session.recapStale
               ? '<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 border border-amber-500/30">Out of date — regenerate</span>'
@@ -1106,7 +1102,7 @@
             const stamp = state.session.recapUpdatedAt
               ? `<span class="text-[11px] font-mono hud-muted">${escapeHtml(state.session.recapUpdatedAt)}</span>`
               : '';
-            box.innerHTML = `<div class="flex items-center justify-between gap-2 flex-wrap"><span class="font-bold accent-text">Show Notes</span><div class="flex items-center gap-2">${staleBadge}${stamp}</div></div><ul class="space-y-1 hud-text">${state.session.recap.map((r) => `<li>• ${escapeHtml(r)}</li>`).join('')}</ul>`;
+            box.innerHTML = `<div class="flex items-center justify-between gap-2 flex-wrap pb-1.5 border-b hud-border"><span class="text-[11px] font-extrabold uppercase tracking-wide accent-text">${recapCount} Grouped Notes</span><div class="flex items-center gap-2">${staleBadge}${stamp}</div></div><ul class="space-y-1.5 hud-text">${state.session.recap.map((r) => `<li class="flex items-start gap-2"><span class="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style="background:var(--accent)"></span><span>${escapeHtml(r)}</span></li>`).join('')}</ul>`;
           } else {
             box.classList.add('hidden');
             box.innerHTML = '';
@@ -1126,11 +1122,8 @@
       const exportNotesText = () => [
         `PocketHUD v${VERSION} — ${state.session.dateStr}`,
         '',
-        'TRANSCRIPT',
-        ...SessionView.activeLines().map((l) => `[${l.time}] ${l.text}`),
-        '',
-        'ACTIVE CARD NOTES',
-        ...SessionView.activeCards().map((c) => `${c.parentCardId ? `  ↳ [Chain #${c.chainStep || 2}] ` : '- '}(${c.verdict}) ${c.title}: ${(c.bullets || []).join(' / ')}`),
+        'SHOW NOTES',
+        ...(state.session.recap || []).map((r) => `- ${r}`),
       ].join('\n');
 
       const downloadFile = (name, content, mime) => {
@@ -1394,7 +1387,7 @@
             state.session.recapUpdatedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             state.session.recapStale = false;
             SessionView.persist(); SessionView.syncHistory(false); UI.renderNotes();
-            UI.toast(`Show notes updated (${cards.length} active cards).`, 'success');
+            UI.toast(`Show notes updated (${state.session.recap.length} grouped bullets).`, 'success');
           } catch (err) { UI.toast(`Show Notes error: ${err.message}`, 'error'); }
           finally { btn.disabled = false; btn.textContent = 'Generate Show Notes'; }
         });
@@ -1459,7 +1452,7 @@
 
         document.getElementById('exportJsonBtn').addEventListener('click', () => downloadFile(`pockethud-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ app: 'PocketHUD', schemaVersion: 1, appVersion: VERSION, exportedAt: new Date().toISOString(), data: { settings: { ...state.settings, layout: 'accordion', apiKey: '' }, history: state.history, session: { ...state.session, cards: SessionView.activeCards() } } }, null, 2), 'application/json'));
         document.getElementById('exportMarkdownBtn').addEventListener('click', () => {
-          const md = ['# PocketHUD Backup', '', ...SessionView.activeLines().map((l) => `- **${l.time}** ${l.text}`), '', ...SessionView.activeCards().flatMap((c) => [`### ${c.title}`, `**${c.verdict || ''}**`, ...(c.bullets || []).map((b) => `- ${b}`), ''])].join('\n');
+          const md = ['# PocketHUD Backup', '', ...(state.session.recap || []).map((r) => `- ${r}`), '', ...SessionView.activeCards().flatMap((c) => [`### ${c.title}`, `**${c.verdict || ''}**`, ...(c.bullets || []).map((b) => `- ${b}`), ''])].join('\n');
           downloadFile(`pockethud-backup-${new Date().toISOString().slice(0, 10)}.md`, md, 'text/markdown');
         });
         document.getElementById('importJsonInput').addEventListener('change', async (e) => {
@@ -1483,6 +1476,7 @@
           const est = navigator.storage?.estimate ? await navigator.storage.estimate().catch(() => null) : null;
           document.getElementById('diagnosticsOutput').textContent = [
             `App: PocketHUD ${VERSION}`,
+            `Models: ${MODEL_CANDIDATES.join(' -> ')}`,
             `Online: ${navigator.onLine ? 'Yes' : 'No'}`,
             `Secure context: ${window.isSecureContext ? 'Yes' : 'No'}`,
             `Speech API: ${(window.SpeechRecognition || window.webkitSpeechRecognition) ? 'Available' : 'Unavailable'}`,
