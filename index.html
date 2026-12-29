@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6.5.4</title>
+  <title>PocketHUD v6.5.5</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -213,7 +213,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.5.4</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.5.5</span>
             </div>
             <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
@@ -501,7 +501,7 @@
 
   <script>
     const PocketHUD = (() => {
-      const VERSION = '6.5.4';
+      const VERSION = '6.5.5';
       const STORAGE_KEYS = {
         settings: 'pockethud_v5_settings',
         history: 'pockethud_v5_history',
@@ -851,7 +851,7 @@
               clearTimeout(t);
               const raw = await res.text();
               if (!res.ok) {
-                if ((res.status === 503 || res.status === 429) && model === 'gemini-3.5-flash-lite') continue;
+                if ((res.status === 404 || res.status === 503 || res.status === 429) && model === 'gemini-3.5-flash-lite') continue;
                 const detail = Gemini.parseError(raw);
                 UI.toast(`Gemini HTTP ${res.status}: ${detail}`, 'error');
                 return { isError: true, title: query.slice(0, 72), verdict: `HTTP ${res.status}`, bullets: [detail], expanded: detail, sourceLabel: 'Search', sourceUrl: `https://www.google.com/search?q=${encoded}`, queryTerm: query, imageUrl: '', followUps: [] };
@@ -913,7 +913,7 @@
               clearTimeout(t);
               const raw = await res.text();
               if (!res.ok) {
-                if ((res.status === 503 || res.status === 429) && model === 'gemini-3.5-flash-lite') continue;
+                if ((res.status === 404 || res.status === 503 || res.status === 429) && model === 'gemini-3.5-flash-lite') continue;
                 throw new Error(`HTTP ${res.status}: ${Gemini.parseError(raw)}`);
               }
               const txt = JSON.parse(raw)?.candidates?.[0]?.content?.parts?.[0]?.text || '';
@@ -1009,15 +1009,28 @@
                 <ul class="card-bullets space-y-1 text-xs hud-muted leading-snug">${(card.bullets || []).map((b) => `<li class="flex items-start gap-2"><span class="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style="background:${card.isError ? '#f43f5e' : 'var(--accent)'}"></span><span>${escapeHtml(b)}</span></li>`).join('')}</ul>
                 ${rabbitChips}
                 ${card.expandedOpen ? `<div class="mt-3 pt-3 border-t hud-border text-sm hud-muted leading-relaxed break-words">${escapeHtml(card.expanded || '')}</div>` : ''}
-                <div class="mt-3 pt-2.5 border-t hud-border flex items-center justify-between gap-2 text-xs">
-                  <div class="flex items-center gap-3 flex-wrap">
-                    <button type="button" data-action="followup" data-id="${escapeHtml(card.id)}" class="card-action font-bold accent-text"><i class="fa-solid fa-reply mr-1"></i>Follow Up</button>
-                    <button type="button" data-action="retry-photo" data-id="${escapeHtml(card.id)}" class="card-action font-semibold hud-muted hover:hud-text"><i class="fa-solid fa-rotate-right mr-1"></i>Retry Photo</button>
-                    ${isLatest ? `<button type="button" data-action="edit" data-id="${escapeHtml(card.id)}" class="card-action font-semibold hud-muted hover:hud-text">Edit</button>` : ''}
-                    <button type="button" data-action="expand" data-id="${escapeHtml(card.id)}" class="card-action font-semibold hud-muted hover:hud-text">${card.expandedOpen ? 'Less' : '+ More'}</button>
-                    <button type="button" data-action="share" data-id="${escapeHtml(card.id)}" class="card-action font-semibold hud-muted hover:hud-text">Share</button>
+                <div class="mt-3 pt-2.5 border-t hud-border space-y-2 text-xs">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <button type="button" data-action="followup" data-id="${escapeHtml(card.id)}" class="card-action px-2.5 py-1 rounded-xl accent-soft border font-bold active:scale-95 transition">
+                      <i class="fa-solid fa-reply mr-1"></i>Follow Up
+                    </button>
+                    <button type="button" data-action="retry-query" data-id="${escapeHtml(card.id)}" class="card-action px-2.5 py-1 rounded-xl hud-surface border font-semibold ${card.isError ? 'text-rose-500 border-rose-500/40' : 'hud-text'} active:scale-95 transition" title="Resubmit query">
+                      <i class="fa-solid fa-arrows-rotate mr-1"></i>Retry
+                    </button>
+                    <button type="button" data-action="retry-photo" data-id="${escapeHtml(card.id)}" class="card-action px-2.5 py-1 rounded-xl hud-surface border font-semibold hud-muted hover:hud-text active:scale-95 transition" title="Retry photo">
+                      <i class="fa-solid fa-image mr-1"></i>Photo
+                    </button>
+                    ${isLatest ? `<button type="button" data-action="edit" data-id="${escapeHtml(card.id)}" class="card-action px-2.5 py-1 rounded-xl hud-surface border font-semibold hud-muted hover:hud-text active:scale-95 transition"><i class="fa-solid fa-pen mr-1"></i>Edit</button>` : ''}
                   </div>
-                  <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="font-semibold accent-text truncate max-w-[38%]">${escapeHtml(card.sourceLabel || 'Source')}</a>
+                  <div class="flex items-center justify-between gap-2 pt-0.5">
+                    <div class="flex items-center gap-3">
+                      <button type="button" data-action="expand" data-id="${escapeHtml(card.id)}" class="card-action font-semibold hud-muted hover:hud-text transition">${card.expandedOpen ? 'Less' : '+ More'}</button>
+                      <button type="button" data-action="share" data-id="${escapeHtml(card.id)}" class="card-action font-semibold hud-muted hover:hud-text transition"><i class="fa-solid fa-share-nodes mr-1"></i>Share</button>
+                    </div>
+                    <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="font-semibold accent-text truncate max-w-[48%]">
+                      ${escapeHtml(card.sourceLabel || 'Source')} <i class="fa-solid fa-arrow-up-right-from-square text-[10px] ml-0.5 opacity-80"></i>
+                    </a>
+                  </div>
                 </div>
               </article>
             `;
@@ -1264,6 +1277,21 @@
             const q = btn.dataset.query;
             if (!q) return;
             runLookup(q, Triggers.detect(q)?.category || 'explain', 'follow-up', { parentCard: card, bypassCooldown: true });
+          } else if (action === 'retry-query') {
+            const idx = state.session.cards.findIndex((c) => c.id === id);
+            if (idx === -1) return;
+            const target = state.session.cards[idx];
+            const parent = target.parentCardId ? state.session.cards.find((c) => c.id === target.parentCardId) || null : null;
+            const ctx = SessionView.activeLines().slice(-4).map((l) => l.text).join(' ');
+            target.loading = true;
+            target.isError = false;
+            UI.renderCards();
+            const res = await Gemini.lookup(target.query || target.title, target.category || 'explain', ctx, parent);
+            state.session.cards[idx] = { ...target, loading: false, ...res };
+            SessionView.markRecapStale();
+            SessionView.persist();
+            SessionView.syncHistory(false);
+            UI.renderAll();
           } else if (action === 'retry-photo') {
             const rawSubj = prompt('Retry photo lookup with subject/alias:', card.imageQuery || Media.sanitizeSubject(card.query) || card.title);
             const subj = Media.sanitizeSubject(rawSubj);
