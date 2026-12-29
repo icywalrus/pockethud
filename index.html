@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6.4.5</title>
+  <title>PocketHUD v6.4.6</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -238,7 +238,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.4.5</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.4.6</span>
             </div>
             <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
@@ -1311,6 +1311,24 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              responseMimeType: 'application/json',
+              responseSchema: {
+                type: 'OBJECT',
+                properties: {
+                  title: { type: 'STRING' },
+                  verdict: { type: 'STRING' },
+                  bullets: { type: 'ARRAY', items: { type: 'STRING' } },
+                  expanded: { type: 'STRING' },
+                  sourceLabel: { type: 'STRING' },
+                  sourceUrl: { type: 'STRING' },
+                  queryTerm: { type: 'STRING' },
+                  imageQuery: { type: 'STRING' },
+                  imageKind: { type: 'STRING', enum: ['general', 'anime', 'none'] },
+                },
+                required: ['title', 'verdict', 'bullets', 'expanded', 'sourceLabel', 'sourceUrl', 'queryTerm', 'imageQuery', 'imageKind'],
+              },
+            },
           }),
         });
         rawText = await res.text();
@@ -1328,11 +1346,18 @@
 
       try {
         const data = JSON.parse(rawText);
-        const rawModelText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        const jsonMatch = rawModelText.match(/\{[\s\S]*\}/);
-        const parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : null;
+        const candidate = data?.candidates?.[0];
+        const rawModelText = candidate?.content?.parts?.[0]?.text || '';
+        let parsed = null;
+        try {
+          parsed = JSON.parse(rawModelText);
+        } catch {
+          const jsonMatch = rawModelText.match(/\{[\s\S]*\}/);
+          parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : null;
+        }
         if (!parsed || !Array.isArray(parsed.bullets)) {
-          const fallbackMsg = rawModelText ? rawModelText.slice(0, 220) : 'Model returned unexpected response format.';
+          const reason = candidate?.finishReason ? ` [${candidate.finishReason}]` : '';
+          const fallbackMsg = rawModelText ? `${rawModelText.slice(0, 220)}${reason}` : `Model returned unexpected response format.${reason}`;
           showToast(`Gemini parse error: ${fallbackMsg}`, 'error');
           return buildApiErrorCard(query, category, 'PARSE', fallbackMsg);
         }
@@ -1793,7 +1818,7 @@
 
     function exportTranscriptTxt() {
       const content = [
-        `PocketHUD v6.4.5 — ${currentSession.dateStr}`,
+        `PocketHUD v6.4.6 — ${currentSession.dateStr}`,
         '',
         'TRANSCRIPT',
         ...currentSession.transcript.map((l) => `[${l.time}] ${l.text}`),
@@ -1883,7 +1908,7 @@
 
     function buildBackupPayload() {
       return {
-        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.4.5',
+        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.4.6',
         exportedAt: new Date().toISOString(),
         data: {
           settings: { ...settings, apiKey: '' },
@@ -1935,7 +1960,7 @@
     async function runDiagnostics() {
       const out = document.getElementById('diagnosticsOutput');
       const checks = [
-        `App: PocketHUD 6.4.5`,
+        `App: PocketHUD 6.4.6`,
         `Browser: ${navigator.userAgent}`,
         `Online: ${navigator.onLine ? 'Yes' : 'No'}`,
         `Secure context: ${window.isSecureContext ? 'Yes' : 'No (microphone/PWA features may be limited)'}`,
