@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6.4.7</title>
+  <title>PocketHUD v6.4.8</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -112,7 +112,6 @@
     .accent-soft { background-color: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
     .accent-text { color: var(--accent); }
 
-    /* Bigger, clearer Last Triggered spotlight card */
     .hud-card.hero-card {
       min-height: 220px;
       padding: 20px 22px;
@@ -133,13 +132,11 @@
       margin-bottom: 4px;
     }
 
-    /* Chained follow-up sub-card styling */
     .chain-card {
       border-left: 4px solid var(--accent);
       margin-left: 8px;
     }
 
-    /* Compact delete button override */
     .card-delete-btn {
       min-height: 24px !important;
       width: 24px;
@@ -150,7 +147,6 @@
       border-radius: 999px;
     }
 
-    /* Animations */
     @keyframes hudSpin {
       to { transform: rotate(360deg); }
     }
@@ -165,18 +161,9 @@
     }
 
     @keyframes cardPopIn {
-      0% {
-        opacity: 0;
-        transform: translateY(10px) scale(0.97);
-      }
-      70% {
-        opacity: 1;
-        transform: translateY(-2px) scale(1.015);
-      }
-      100% {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
+      0% { opacity: 0; transform: translateY(10px) scale(0.97); }
+      70% { opacity: 1; transform: translateY(-2px) scale(1.015); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
     }
     .card-pop-ready {
       animation: cardPopIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -191,11 +178,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .hud-spinner,
-      .card-pop-ready,
-      .sheet-animate {
-        animation: none;
-      }
+      .hud-spinner, .card-pop-ready, .sheet-animate { animation: none; }
     }
 
     .dex-lens {
@@ -249,7 +232,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.4.7</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.4.8</span>
             </div>
             <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
@@ -286,7 +269,6 @@
         </button>
       </div>
 
-      <!-- Speech Status / Simulated Input Bar -->
       <div class="hud-card rounded-2xl p-2.5 space-y-2">
         <div class="flex items-center justify-between gap-2 text-xs">
           <div class="flex items-center gap-2 min-w-0">
@@ -700,6 +682,8 @@
     let readyAnimTimer = null;
     let activeEditCardId = null;
     let activeFollowUpParentId = null;
+    const pendingDeletedCards = new Map();
+    const deletedCardTimers = new Map();
 
     async function initializeRecoveryStorage() {
       const keys = Object.values(STORAGE_KEYS);
@@ -716,6 +700,7 @@
       settings = loadJSON(STORAGE_KEYS.settings, settings);
       historyData = loadJSON(STORAGE_KEYS.history, historyData);
       currentSession = loadJSON(STORAGE_KEYS.session, currentSession);
+      currentSession.cards = (currentSession.cards || []).filter((c) => !c.deletedPlaceholder);
       applySettingsUI();
       const el = document.getElementById('storageStatus');
       if (el) el.textContent = 'Storage active: browser storage with an IndexedDB recovery mirror. Keep regular exported backups too.';
@@ -733,8 +718,27 @@
       };
     }
 
+    function getActiveCardCount(session = currentSession) {
+      return (session.cards || []).filter((c) => !c.loading && !c.deletedPlaceholder).length;
+    }
+
     function persistSession() {
-      saveJSON(STORAGE_KEYS.session, currentSession);
+      const cleanSession = {
+        ...currentSession,
+        cards: (currentSession.cards || []).filter((c) => !c.deletedPlaceholder),
+      };
+      saveJSON(STORAGE_KEYS.session, cleanSession);
+    }
+
+    function syncCurrentSessionToHistory() {
+      const histIdx = historyData.findIndex((s) => s.id === currentSession.id);
+      if (histIdx !== -1) {
+        historyData[histIdx] = {
+          ...JSON.parse(JSON.stringify(currentSession)),
+          cards: (currentSession.cards || []).filter((c) => !c.deletedPlaceholder),
+        };
+        saveJSON(STORAGE_KEYS.history, historyData);
+      }
     }
 
     function escapeHtml(str) {
@@ -1157,12 +1161,8 @@
     async function fetchAniListImage(subject) {
       const query = `
         query ($search: String) {
-          Character(search: $search) {
-            image { large medium }
-          }
-          Media(search: $search, type: ANIME) {
-            coverImage { extraLarge large }
-          }
+          Character(search: $search) { image { large medium } }
+          Media(search: $search, type: ANIME) { coverImage { extraLarge large } }
         }
       `;
       const res = await fetchWithTimeout('https://graphql.anilist.co', {
@@ -1215,9 +1215,7 @@
           try {
             const url = await step();
             if (url && !looksLikeBadPortrait(url)) return url;
-          } catch {
-            // Continue to next tier
-          }
+          } catch {}
         }
       }
       return '';
@@ -1232,12 +1230,7 @@
 
     async function buildFallbackCard(query, category, parentCard = null) {
       const encoded = encodeURIComponent(query);
-      const labelMap = {
-        verify: 'Fact Check',
-        explain: 'Summary',
-        visual: 'Media',
-        lookup: 'Comparison',
-      };
+      const labelMap = { verify: 'Fact Check', explain: 'Summary', visual: 'Media', lookup: 'Comparison' };
       const baseBullets = [
         'No Gemini API key configured; showing local fallback card.',
         'Open Settings and save a Gemini API key for grounded answers.',
@@ -1246,7 +1239,6 @@
       if (parentCard) {
         baseBullets.unshift(`Follow-up anchored to: "${(parentCard.title || parentCard.query).slice(0, 56)}".`);
       }
-
       const wantsImage = hasExplicitAppearanceIntent(query, category);
       const imageQuery = wantsImage ? guessVisualSubject(query) : '';
       const imageKind = wantsImage ? guessImageKind(query) : 'none';
@@ -1293,9 +1285,7 @@
     async function fetchGeminiCard(query, category, context, parentCard = null) {
       const apiKey = (settings.apiKey || '').trim();
       if (!navigator.onLine) return buildApiErrorCard(query, category, 'OFFLINE', 'You are offline. Your transcript remains saved; reconnect to use Gemini.');
-      if (!apiKey) {
-        return buildFallbackCard(query, category, parentCard);
-      }
+      if (!apiKey) return buildFallbackCard(query, category, parentCard);
 
       const promptParts = [
         'You are a silent research assistant. Return ONLY valid JSON with keys:',
@@ -1396,9 +1386,7 @@
         const groundedUrl = chunks.find((c) => c?.web?.uri)?.web?.uri || '';
         const groundedTitle = chunks.find((c) => c?.web?.title)?.web?.title || '';
 
-        const wantsImage =
-          parsed.imageKind !== 'none' &&
-          hasExplicitAppearanceIntent(query, category);
+        const wantsImage = parsed.imageKind !== 'none' && hasExplicitAppearanceIntent(query, category);
         const imageQuery = wantsImage ? String(parsed.imageQuery || '').trim() : '';
         const imageKind = wantsImage
           ? (['general', 'anime'].includes(parsed.imageKind) ? parsed.imageKind : guessImageKind(query))
@@ -1428,22 +1416,89 @@
     function deleteCard(cardId) {
       const idx = currentSession.cards.findIndex((c) => c.id === cardId);
       if (idx === -1) return;
-      currentSession.cards.splice(idx, 1);
+
+      const [removedCard] = currentSession.cards.splice(idx, 1);
+      if (removedCard && removedCard.deletedPlaceholder) {
+        finalizeDeletedCard(cardId);
+        return;
+      }
+
+      const existingTimer = deletedCardTimers.get(cardId);
+      if (existingTimer) clearTimeout(existingTimer);
+
+      pendingDeletedCards.set(cardId, { card: removedCard, index: idx });
+
+      currentSession.cards.splice(idx, 0, {
+        id: cardId,
+        deletedPlaceholder: true,
+        title: removedCard.title || removedCard.query || 'Card',
+        time: removedCard.time || '',
+        parentCardId: removedCard.parentCardId || null,
+        chainStep: removedCard.chainStep || 1,
+      });
+
       persistSession();
       renderCards();
       renderTranscriptTab();
       updateSessionMeta();
-      const histIdx = historyData.findIndex((s) => s.id === currentSession.id);
-      if (histIdx !== -1) {
-        historyData[histIdx] = JSON.parse(JSON.stringify(currentSession));
-        saveJSON(STORAGE_KEYS.history, historyData);
+      syncCurrentSessionToHistory();
+
+      const timer = setTimeout(() => {
+        finalizeDeletedCard(cardId);
+      }, 7000);
+      deletedCardTimers.set(cardId, timer);
+    }
+
+    function finalizeDeletedCard(cardId) {
+      const timer = deletedCardTimers.get(cardId);
+      if (timer) {
+        clearTimeout(timer);
+        deletedCardTimers.delete(cardId);
       }
-      showToast('Card deleted.');
+      pendingDeletedCards.delete(cardId);
+
+      const idx = currentSession.cards.findIndex((c) => c.id === cardId && c.deletedPlaceholder);
+      if (idx !== -1) {
+        currentSession.cards.splice(idx, 1);
+        persistSession();
+        renderCards();
+        renderTranscriptTab();
+        updateSessionMeta();
+        syncCurrentSessionToHistory();
+      }
+    }
+
+    function restoreDeletedCard(cardId) {
+      const pending = pendingDeletedCards.get(cardId);
+      const timer = deletedCardTimers.get(cardId);
+      if (timer) {
+        clearTimeout(timer);
+        deletedCardTimers.delete(cardId);
+      }
+      pendingDeletedCards.delete(cardId);
+
+      const placeholderIdx = currentSession.cards.findIndex((c) => c.id === cardId && c.deletedPlaceholder);
+      if (!pending) {
+        if (placeholderIdx !== -1) currentSession.cards.splice(placeholderIdx, 1);
+      } else {
+        const targetIdx = placeholderIdx !== -1
+          ? placeholderIdx
+          : Math.min(pending.index, currentSession.cards.length);
+        currentSession.cards.splice(targetIdx, 0, pending.card);
+        flashCardReady(cardId);
+      }
+
+      persistSession();
+      renderCards();
+      renderTranscriptTab();
+      updateSessionMeta();
+      syncCurrentSessionToHistory();
+      showToast('Card restored.', 'success');
     }
 
     async function retryCardPhoto(cardId) {
       const card = currentSession.cards.find((c) => c.id === cardId);
-      if (!card || card.loading) return;
+      if (!card || card.loading || card.deletedPlaceholder) return;
       const defaultSubject = card.imageQuery || guessVisualSubject(card.query) || card.title || card.query;
       const customInput = prompt('Retry photo lookup with subject/alias:', defaultSubject);
       if (customInput === null) return;
@@ -1534,11 +1589,7 @@
 
       const idx = currentSession.cards.findIndex((c) => c.id === cardId);
       if (idx !== -1) {
-        currentSession.cards[idx] = {
-          ...pendingCard,
-          loading: false,
-          ...result,
-        };
+        currentSession.cards[idx] = { ...pendingCard, loading: false, ...result };
       }
       flashCardReady(cardId);
       persistSession();
@@ -1573,11 +1624,7 @@
 
       const updatedIdx = currentSession.cards.findIndex((c) => c.id === cardId);
       if (updatedIdx !== -1) {
-        currentSession.cards[updatedIdx] = {
-          ...currentSession.cards[updatedIdx],
-          loading: false,
-          ...result,
-        };
+        currentSession.cards[updatedIdx] = { ...currentSession.cards[updatedIdx], loading: false, ...result };
       }
       flashCardReady(cardId);
       persistSession();
@@ -1646,15 +1693,29 @@
         const popClass = card.id === justReadyCardId ? 'card-pop-ready' : '';
         const chainClass = card.parentCardId ? 'chain-card' : '';
 
+        if (card.deletedPlaceholder) {
+          return `
+            <article class="relative hud-card ${chainClass} rounded-3xl p-4 flex items-center justify-between gap-3 border-dashed" data-card-id="${escapeHtml(card.id)}">
+              <div class="text-xs hud-muted min-w-0">
+                <span class="font-semibold hud-text">Card deleted.</span>
+                <span class="ml-1 truncate">${escapeHtml(card.title)}</span>
+              </div>
+              <button type="button" data-action="undo-delete" data-id="${escapeHtml(card.id)}" class="card-action px-3 py-1.5 rounded-xl accent-soft border text-xs font-bold shrink-0 active:scale-95 transition">Undo</button>
+            </article>
+          `;
+        }
+
+        const cornerDeleteBtn = `
+          <button type="button" data-action="delete" data-id="${escapeHtml(card.id)}" class="card-action card-delete-btn absolute top-3 right-3 z-10 hud-muted hover:text-rose-500 transition" title="Delete card" aria-label="Delete card"><i class="fa-solid fa-xmark text-xs"></i></button>
+        `;
+
         if (card.loading) {
           return `
-            <article class="hud-card ${heroClass} ${chainClass} rounded-3xl p-4 space-y-2.5">
+            <article class="relative hud-card ${heroClass} ${chainClass} rounded-3xl p-4 pr-10 space-y-2.5">
+              ${cornerDeleteBtn}
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-bold uppercase accent-text">${isLatest ? 'Last Triggered • ' : ''}${card.edited ? 'Updating • ' : ''}${escapeHtml(card.category)}</span>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <span class="text-xs hud-muted">${escapeHtml(card.time)}</span>
-                  <button type="button" data-action="delete" data-id="${escapeHtml(card.id)}" class="card-action card-delete-btn hud-muted hover:text-rose-500 transition" title="Delete card" aria-label="Delete card"><i class="fa-solid fa-xmark text-xs"></i></button>
-                </div>
+                <span class="text-xs hud-muted shrink-0">${escapeHtml(card.time)}</span>
               </div>
               <div class="flex items-center gap-2.5 text-sm hud-muted">
                 <span class="hud-spinner" aria-hidden="true"></span>
@@ -1705,18 +1766,16 @@
           : '';
 
         return `
-          <article class="hud-card ${heroClass} ${popClass} ${chainClass} ${cardBorderClass} rounded-3xl p-4" data-card-id="${escapeHtml(card.id)}">
-            <div class="hud-surface border rounded-2xl px-3 py-2 mb-3.5 space-y-1">
+          <article class="relative hud-card ${heroClass} ${popClass} ${chainClass} ${cardBorderClass} rounded-3xl p-4" data-card-id="${escapeHtml(card.id)}">
+            ${cornerDeleteBtn}
+            <div class="hud-surface border rounded-2xl px-3 py-2 pr-8 mb-3.5 space-y-1">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 min-w-0">
                   ${isLatest ? '<span class="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full accent-bg shrink-0">Last Triggered</span>' : ''}
                   ${card.edited ? '<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-full accent-soft border shrink-0">Edited</span>' : ''}
                   <span class="text-xs hud-muted truncate">${escapeHtml(card.phrase || '')}</span>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <span class="text-xs font-mono hud-muted">${escapeHtml(card.time)}</span>
-                  <button type="button" data-action="delete" data-id="${escapeHtml(card.id)}" class="card-action card-delete-btn hud-muted hover:text-rose-500 transition" title="Delete card" aria-label="Delete card"><i class="fa-solid fa-xmark text-xs"></i></button>
-                </div>
+                <span class="text-xs font-mono hud-muted shrink-0">${escapeHtml(card.time)}</span>
               </div>
               ${chainMetaHtml}
               <h3 class="text-xs font-medium hud-muted leading-snug">${escapeHtml(card.title)}</h3>
@@ -1730,11 +1789,9 @@
             </div>
 
             ${imageHtml}
-
             ${mediaStrip}
 
             <ul class="card-bullets space-y-1 text-xs hud-muted leading-snug">${bulletsHtml}</ul>
-
             ${expandedHtml}
 
             <div class="mt-3 pt-2.5 border-t hud-border flex items-center justify-between gap-2 text-xs">
@@ -1765,8 +1822,9 @@
     }
 
     function updateSessionMeta() {
+      const cardCount = getActiveCardCount(currentSession);
       document.getElementById('sessionMeta').textContent =
-        `${currentSession.transcript.length} lines • ${currentSession.cards.length} cards`;
+        `${currentSession.transcript.length} lines • ${cardCount} cards`;
     }
 
     function renderTranscriptTab() {
@@ -1797,7 +1855,8 @@
     }
 
     async function generateShowNotes() {
-      if (!currentSession.transcript.length && !currentSession.cards.length) {
+      const activeCards = (currentSession.cards || []).filter((c) => !c.loading && !c.deletedPlaceholder);
+      if (!currentSession.transcript.length && !activeCards.length) {
         showToast('No transcript or cards to summarize.', 'error');
         return;
       }
@@ -1809,8 +1868,8 @@
         if (!apiKey) {
           currentSession.recap = [
             `Transcript lines: ${currentSession.transcript.length}`,
-            `Cards captured: ${currentSession.cards.length}`,
-            ...currentSession.cards.slice(0, 3).map((c) => `${c.verdict}: ${c.title}`),
+            `Cards captured: ${activeCards.length}`,
+            ...activeCards.slice(0, 3).map((c) => `${c.verdict}: ${c.title}`),
           ];
           showToast('Generated local recap (no API key set).', 'info');
         } else {
@@ -1870,13 +1929,13 @@
 
     function exportTranscriptTxt() {
       const content = [
-        `PocketHUD v6.4.7 — ${currentSession.dateStr}`,
+        `PocketHUD v6.4.8 — ${currentSession.dateStr}`,
         '',
         'TRANSCRIPT',
         ...currentSession.transcript.map((l) => `[${l.time}] ${l.text}`),
         '',
         'CARDS',
-        ...currentSession.cards.filter((c) => !c.loading).map((c) => {
+        ...currentSession.cards.filter((c) => !c.loading && !c.deletedPlaceholder).map((c) => {
           const prefix = c.parentCardId ? `  ↳ [Chain #${c.chainStep || 2} to: ${c.parentTitle}] ` : '- ';
           return `${prefix}(${c.verdict}) ${c.title}: ${(c.bullets || []).join(' / ')}`;
         }),
@@ -1894,11 +1953,15 @@
     }
 
     function saveCurrentSessionToHistory(notify = true) {
-      if (!currentSession.transcript.length && !currentSession.cards.length) {
+      const cleanCards = (currentSession.cards || []).filter((c) => !c.deletedPlaceholder);
+      if (!currentSession.transcript.length && !cleanCards.length) {
         if (notify) showToast('Session is empty.', 'error');
         return;
       }
-      const snapshot = JSON.parse(JSON.stringify(currentSession));
+      const snapshot = {
+        ...JSON.parse(JSON.stringify(currentSession)),
+        cards: cleanCards,
+      };
       const idx = historyData.findIndex((s) => s.id === snapshot.id);
       if (idx !== -1) historyData[idx] = snapshot;
       else historyData.unshift(snapshot);
@@ -1932,7 +1995,7 @@
           <div class="flex items-center justify-between gap-2">
             <div>
               <div class="text-xs font-extrabold hud-text">${escapeHtml(s.dateStr)}</div>
-              <div class="text-xs hud-muted">${(s.transcript || []).length} lines • ${(s.cards || []).filter((c) => !c.loading).length} cards</div>
+              <div class="text-xs hud-muted">${(s.transcript || []).length} lines • ${(s.cards || []).filter((c) => !c.loading && !c.deletedPlaceholder).length} cards</div>
             </div>
             <div class="flex gap-1.5">
               <button type="button" data-load-sess="${escapeHtml(s.id)}" class="load-sess-btn px-3 py-1.5 rounded-xl accent-soft border text-xs font-bold">Open</button>
@@ -1960,11 +2023,15 @@
 
     function buildBackupPayload() {
       return {
-        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.4.7',
+        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.4.8',
         exportedAt: new Date().toISOString(),
         data: {
           settings: { ...settings, apiKey: '' },
-          history: historyData, session: currentSession,
+          history: historyData,
+          session: {
+            ...currentSession,
+            cards: (currentSession.cards || []).filter((c) => !c.deletedPlaceholder),
+          },
         },
       };
     }
@@ -1983,7 +2050,7 @@
       const lines = ['# PocketHUD Backup', '', `Exported: ${new Date().toLocaleString()}`, '', '## Current session', ''];
       lines.push(...(currentSession.transcript || []).map(x => `- **${x.time || ''}** ${x.text || ''}`));
       lines.push('', '## Cards', '');
-      for (const c of currentSession.cards || []) {
+      for (const c of (currentSession.cards || []).filter((card) => !card.deletedPlaceholder)) {
         const chainLine = c.parentCardId ? `_Follow-up #${c.chainStep || 2} to: ${c.parentTitle}_\n` : '';
         lines.push(`### ${c.title || c.query || 'Untitled'}`, '', chainLine + `**${c.verdict || ''}**`, '', ...(c.bullets || []).map(b => `- ${b}`), '');
       }
@@ -2012,7 +2079,7 @@
     async function runDiagnostics() {
       const out = document.getElementById('diagnosticsOutput');
       const checks = [
-        `App: PocketHUD 6.4.7`,
+        `App: PocketHUD 6.4.8`,
         `Browser: ${navigator.userAgent}`,
         `Online: ${navigator.onLine ? 'Yes' : 'No'}`,
         `Secure context: ${window.isSecureContext ? 'Yes' : 'No (microphone/PWA features may be limited)'}`,
@@ -2071,6 +2138,12 @@
         if (!btn) return;
         const id = btn.dataset.id;
         const action = btn.dataset.action;
+
+        if (action === 'undo-delete') {
+          restoreDeletedCard(id);
+          return;
+        }
+
         const card = currentSession.cards.find((c) => c.id === id);
         if (!card) return;
 
@@ -2099,7 +2172,6 @@
         }
       });
 
-      // Image Lightbox events
       document.getElementById('closeImageModalBtn').addEventListener('click', closeImageModal);
       document.getElementById('imageModal').addEventListener('click', (e) => {
         if (e.target.id === 'imageModal') closeImageModal();
@@ -2110,7 +2182,6 @@
         }
       });
 
-      // Edit Modal events
       ['closeEditBtn', 'cancelEditBtn'].forEach((id) => {
         document.getElementById(id).addEventListener('click', closeEditModal);
       });
@@ -2122,7 +2193,6 @@
         editAndRequeryCard(targetId, val);
       });
 
-      // Follow-Up Sheet events
       document.getElementById('closeFollowUpBtn').addEventListener('click', closeFollowUpSheet);
       document.getElementById('followUpSheet').addEventListener('click', (e) => {
         if (e.target.id === 'followUpSheet') closeFollowUpSheet();
@@ -2146,6 +2216,9 @@
       document.getElementById('recapBtn').addEventListener('click', generateShowNotes);
       document.getElementById('saveHistoryBtn').addEventListener('click', () => saveCurrentSessionToHistory(true));
       document.getElementById('newSessionBtn').addEventListener('click', () => {
+        deletedCardTimers.forEach((timer) => clearTimeout(timer));
+        deletedCardTimers.clear();
+        pendingDeletedCards.clear();
         currentSession = createEmptySession();
         persistSession();
         renderCards();
@@ -2160,6 +2233,9 @@
         if (loadBtn) {
           const found = historyData.find((s) => s.id === loadBtn.dataset.loadSess);
           if (found) {
+            deletedCardTimers.forEach((timer) => clearTimeout(timer));
+            deletedCardTimers.clear();
+            pendingDeletedCards.clear();
             currentSession = JSON.parse(JSON.stringify(found));
             persistSession();
             renderCards();
@@ -2269,6 +2345,9 @@
       });
 
       document.getElementById('clearAllDataBtn').addEventListener('click', () => {
+        deletedCardTimers.forEach((timer) => clearTimeout(timer));
+        deletedCardTimers.clear();
+        pendingDeletedCards.clear();
         localStorage.removeItem(STORAGE_KEYS.settings);
         localStorage.removeItem(STORAGE_KEYS.history);
         localStorage.removeItem('pockethud_v5_lists');
