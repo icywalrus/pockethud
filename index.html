@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6.4.8</title>
+  <title>PocketHUD v6.4.9</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -232,7 +232,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.4.8</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.4.9</span>
             </div>
             <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
@@ -335,8 +335,18 @@
 
         <div id="showNotesBox" class="hidden p-3.5 rounded-2xl hud-surface border space-y-1.5 text-xs"></div>
 
-        <div id="fullTranscriptList" class="space-y-1.5 max-h-[50vh] overflow-y-auto pr-1 text-xs">
-          <p class="hud-muted text-center py-6">No transcript lines.</p>
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-bold uppercase tracking-wide accent-text">Saved Cards</div>
+          <div id="notesCardsList" class="space-y-1.5 text-xs">
+            <p class="hud-muted text-center py-3">No saved cards in notes.</p>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-bold uppercase tracking-wide hud-muted">Transcript</div>
+          <div id="fullTranscriptList" class="space-y-1.5 max-h-[38vh] overflow-y-auto pr-1 text-xs">
+            <p class="hud-muted text-center py-4">No transcript lines.</p>
+          </div>
         </div>
 
         <div class="pt-2 border-t hud-border flex gap-2">
@@ -1594,6 +1604,7 @@
       flashCardReady(cardId);
       persistSession();
       renderCards();
+      renderTranscriptTab();
       saveCurrentSessionToHistory(false);
     }
 
@@ -1629,6 +1640,7 @@
       flashCardReady(cardId);
       persistSession();
       renderCards();
+      renderTranscriptTab();
       saveCurrentSessionToHistory(false);
     }
 
@@ -1711,7 +1723,7 @@
 
         if (card.loading) {
           return `
-            <article class="relative hud-card ${heroClass} ${chainClass} rounded-3xl p-4 pr-10 space-y-2.5">
+            <article class="relative hud-card ${heroClass} ${chainClass} rounded-3xl p-4 pr-12 space-y-2.5">
               ${cornerDeleteBtn}
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-bold uppercase accent-text">${isLatest ? 'Last Triggered • ' : ''}${card.edited ? 'Updating • ' : ''}${escapeHtml(card.category)}</span>
@@ -1768,7 +1780,7 @@
         return `
           <article class="relative hud-card ${heroClass} ${popClass} ${chainClass} ${cardBorderClass} rounded-3xl p-4" data-card-id="${escapeHtml(card.id)}">
             ${cornerDeleteBtn}
-            <div class="hud-surface border rounded-2xl px-3 py-2 pr-8 mb-3.5 space-y-1">
+            <div class="hud-surface border rounded-2xl px-3 py-2 mr-9 mb-3.5 space-y-1">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 min-w-0">
                   ${isLatest ? '<span class="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full accent-bg shrink-0">Last Triggered</span>' : ''}
@@ -1831,11 +1843,29 @@
       updateSessionMeta();
       const list = document.getElementById('fullTranscriptList');
       if (!currentSession.transcript.length) {
-        list.innerHTML = '<p class="hud-muted text-center py-6">No transcript lines.</p>';
+        list.innerHTML = '<p class="hud-muted text-center py-4">No transcript lines.</p>';
       } else {
         list.innerHTML = currentSession.transcript.map((l) => (
           `<div class="p-2 rounded-xl hud-surface border"><span class="font-mono text-[11px] hud-muted mr-2">${escapeHtml(l.time)}</span>${highlightTriggers(l.text)}</div>`
         )).join('');
+      }
+
+      const cardsBox = document.getElementById('notesCardsList');
+      if (cardsBox) {
+        const activeCards = (currentSession.cards || []).filter((c) => !c.loading && !c.deletedPlaceholder);
+        if (!activeCards.length) {
+          cardsBox.innerHTML = '<p class="hud-muted text-center py-3">No saved cards in notes.</p>';
+        } else {
+          cardsBox.innerHTML = activeCards.map((c) => `
+            <div class="p-2.5 rounded-xl hud-surface border space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold hud-text truncate">${escapeHtml(c.title || c.query || 'Card')}</span>
+                <span class="text-[11px] font-mono accent-text shrink-0">${escapeHtml(c.verdict || '')}</span>
+              </div>
+              <p class="hud-muted leading-snug">${escapeHtml((c.bullets || []).join(' • '))}</p>
+            </div>
+          `).join('');
+        }
       }
       renderShowNotesBox();
     }
@@ -1929,7 +1959,7 @@
 
     function exportTranscriptTxt() {
       const content = [
-        `PocketHUD v6.4.8 — ${currentSession.dateStr}`,
+        `PocketHUD v6.4.9 — ${currentSession.dateStr}`,
         '',
         'TRANSCRIPT',
         ...currentSession.transcript.map((l) => `[${l.time}] ${l.text}`),
@@ -2023,7 +2053,7 @@
 
     function buildBackupPayload() {
       return {
-        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.4.8',
+        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.4.9',
         exportedAt: new Date().toISOString(),
         data: {
           settings: { ...settings, apiKey: '' },
@@ -2079,7 +2109,7 @@
     async function runDiagnostics() {
       const out = document.getElementById('diagnosticsOutput');
       const checks = [
-        `App: PocketHUD 6.4.8`,
+        `App: PocketHUD 6.4.9`,
         `Browser: ${navigator.userAgent}`,
         `Online: ${navigator.onLine ? 'Yes' : 'No'}`,
         `Secure context: ${window.isSecureContext ? 'Yes' : 'No (microphone/PWA features may be limited)'}`,
