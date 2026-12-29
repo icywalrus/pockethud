@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6.5.5</title>
+  <title>PocketHUD v6.5.6</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -124,6 +124,27 @@
     .hud-card.hero-card .card-bullets { font-size: 0.875rem; line-height: 1.42; }
     .hud-card.hero-card .card-bullets li { margin-bottom: 4px; }
 
+    /* Layout 1: Compact Ticker (tight scanner) */
+    #cardFeed[data-layout="compact"] { display: grid; grid-template-columns: 1fr; gap: 0.6rem; }
+    #cardFeed[data-layout="compact"] article { padding: 12px 14px; border-radius: 1.25rem; }
+    #cardFeed[data-layout="compact"] .hero-card { min-height: 0; padding: 14px 16px; }
+    #cardFeed[data-layout="compact"] .card-meta-box { margin-bottom: 0.5rem; padding: 6px 10px; }
+    #cardFeed[data-layout="compact"] .card-tldr { padding: 7px 12px; margin-bottom: 0.5rem; }
+    #cardFeed[data-layout="compact"] .card-tldr-val { font-size: 0.95rem; }
+    #cardFeed[data-layout="compact"] .card-media-img { max-height: 120px; }
+
+    /* Layout 2: Visual Producer (media-first broadcast deck) */
+    #cardFeed[data-layout="visual"] article { padding: 0; overflow: hidden; border-radius: 1.75rem; }
+    #cardFeed[data-layout="visual"] .card-body-pad { padding: 16px 18px; }
+    #cardFeed[data-layout="visual"] .hero-card { border-width: 2px; border-color: var(--accent); }
+    #cardFeed[data-layout="visual"] .card-media-btn { margin-bottom: 0; border-radius: 0; border-left: 0; border-right: 0; border-top: 0; }
+    #cardFeed[data-layout="visual"] .card-media-img { max-height: 320px; width: 100%; object-fit: cover; }
+    #cardFeed[data-layout="visual"] .card-delete-btn { background: rgba(15, 23, 42, 0.65); color: #fff; }
+
+    /* Layout 3: Split Dashboard (pinned transcript + crisp desk cards) */
+    #cardFeed[data-layout="split"] article { border-top: 3px solid var(--accent); }
+    #cardFeed[data-layout="split"] .card-meta-row { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+
     .chain-card { border-left: 4px solid var(--accent); margin-left: 8px; }
 
     .card-delete-btn {
@@ -213,7 +234,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.5.5</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.5.6</span>
             </div>
             <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
@@ -287,7 +308,7 @@
         <p id="emptyStateText" class="text-sm font-semibold hud-muted">No cards yet. Ask a who/what/where/when/why question or use Send Line.</p>
       </div>
 
-      <div id="cardFeed" class="space-y-3"></div>
+      <div id="cardFeed" data-layout="compact" class="space-y-3"></div>
     </section>
 
     <section id="tab-transcript" class="hidden space-y-3 min-w-0">
@@ -439,9 +460,9 @@
       <div>
         <div class="text-xs font-bold hud-muted mb-2">Layout</div>
         <div class="space-y-1.5">
-          <button type="button" data-layout-val="compact" class="layout-opt w-full text-left p-2.5 rounded-2xl hud-surface border text-xs"><div class="font-bold hud-text">Compact Ticker</div><div class="text-xs hud-muted">Large latest trigger box + clean bullet cards.</div></button>
-          <button type="button" data-layout-val="visual" class="layout-opt w-full text-left p-2.5 rounded-2xl hud-surface border text-xs"><div class="font-bold hud-text">Visual Producer</div><div class="text-xs hud-muted">Prominent media banner and action links above bullets.</div></button>
-          <button type="button" data-layout-val="split" class="layout-opt w-full text-left p-2.5 rounded-2xl hud-surface border text-xs"><div class="font-bold hud-text">Split Dashboard</div><div class="text-xs hud-muted">Pinned transcript feed above cards.</div></button>
+          <button type="button" data-layout-val="compact" class="layout-opt w-full text-left p-2.5 rounded-2xl hud-surface border text-xs"><div class="font-bold hud-text">Compact Ticker</div><div class="text-xs hud-muted">Tight scanner cards, slim TLDR, compact thumbnails.</div></button>
+          <button type="button" data-layout-val="visual" class="layout-opt w-full text-left p-2.5 rounded-2xl hud-surface border text-xs"><div class="font-bold hud-text">Visual Producer</div><div class="text-xs hud-muted">Edge-to-edge hero media above the verdict like a deck.</div></button>
+          <button type="button" data-layout-val="split" class="layout-opt w-full text-left p-2.5 rounded-2xl hud-surface border text-xs"><div class="font-bold hud-text">Split Dashboard</div><div class="text-xs hud-muted">Pinned transcript feed + accent-barred desk cards.</div></button>
         </div>
       </div>
 
@@ -501,7 +522,8 @@
 
   <script>
     const PocketHUD = (() => {
-      const VERSION = '6.5.5';
+      const VERSION = '6.5.6';
+      const MODEL_CANDIDATES = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.0-flash-lite'];
       const STORAGE_KEYS = {
         settings: 'pockethud_v5_settings',
         history: 'pockethud_v5_history',
@@ -801,6 +823,39 @@
             `What is a common myth about ${shortQ}?`,
           ];
         },
+        callModels: async (apiKey, body) => {
+          let lastDetail = 'No Gemini models responded.';
+          let lastStatus = 0;
+          for (let i = 0; i < MODEL_CANDIDATES.length; i++) {
+            const model = MODEL_CANDIDATES[i];
+            const hasMore = i < MODEL_CANDIDATES.length - 1;
+            const ctrl = new AbortController();
+            const t = setTimeout(() => ctrl.abort(), 25000);
+            try {
+              const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                signal: ctrl.signal,
+                body: JSON.stringify(body),
+              });
+              clearTimeout(t);
+              const raw = await res.text();
+              if (!res.ok) {
+                lastStatus = res.status;
+                lastDetail = `${model} -> HTTP ${res.status}: ${Gemini.parseError(raw)}`;
+                if ((res.status === 404 || res.status === 429 || res.status === 503 || res.status >= 500) && hasMore) continue;
+                return { ok: false, status: res.status, detail: lastDetail };
+              }
+              return { ok: true, raw, model };
+            } catch (err) {
+              clearTimeout(t);
+              lastDetail = `${model} -> ${err?.message || 'Request failed'}`;
+              if (hasMore) continue;
+              return { ok: false, status: lastStatus || 0, detail: lastDetail };
+            }
+          }
+          return { ok: false, status: lastStatus || 0, detail: lastDetail };
+        },
         lookup: async (query, category, context, parentCard) => {
           const encoded = encodeURIComponent(query);
           if (!navigator.onLine) {
@@ -835,56 +890,52 @@
             `Query: ${query}`,
           ].join('\n');
 
-          for (const model of ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite']) {
-            const ctrl = new AbortController();
-            const t = setTimeout(() => ctrl.abort(), 25000);
-            try {
-              const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                signal: ctrl.signal,
-                body: JSON.stringify({
-                  contents: [{ parts: [{ text: prompt }] }],
-                  generationConfig: { responseMimeType: 'application/json' },
-                }),
-              });
-              clearTimeout(t);
-              const raw = await res.text();
-              if (!res.ok) {
-                if ((res.status === 404 || res.status === 503 || res.status === 429) && model === 'gemini-3.5-flash-lite') continue;
-                const detail = Gemini.parseError(raw);
-                UI.toast(`Gemini HTTP ${res.status}: ${detail}`, 'error');
-                return { isError: true, title: query.slice(0, 72), verdict: `HTTP ${res.status}`, bullets: [detail], expanded: detail, sourceLabel: 'Search', sourceUrl: `https://www.google.com/search?q=${encoded}`, queryTerm: query, imageUrl: '', followUps: [] };
-              }
-              const txt = JSON.parse(raw)?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-              const parsed = JSON.parse((txt.match(/\{[\s\S]*\}/) || [txt])[0]);
-              const wantsImg = parsed.imageKind !== 'none' && Media.hasAppearanceIntent(query, category);
-              const imgQ = wantsImg ? Media.sanitizeSubject(parsed.imageQuery || '') : '';
-              const imgKind = wantsImg ? (['general', 'anime'].includes(parsed.imageKind) ? parsed.imageKind : Media.guessKind(query)) : 'none';
-              const followUps = Array.isArray(parsed.followUps)
-                ? parsed.followUps.map((f) => String(f || '').trim()).filter(Boolean).slice(0, 3)
-                : [];
-              return {
-                isError: false,
-                title: parsed.title || query,
-                verdict: parsed.verdict || category.toUpperCase(),
-                bullets: (parsed.bullets || []).slice(0, 4),
-                expanded: parsed.expanded || '',
-                sourceLabel: parsed.sourceLabel || 'Google Search',
-                sourceUrl: parsed.sourceUrl || `https://www.google.com/search?q=${encoded}`,
-                queryTerm: parsed.queryTerm || query,
-                imageQuery: imgQ,
-                imageKind: imgKind,
-                imageUrl: imgQ ? await Media.resolve(imgQ, imgKind, query) : '',
-                followUps,
-              };
-            } catch (err) {
-              clearTimeout(t);
-              if (model === 'gemini-3.5-flash-lite') continue;
-              const msg = err?.message || 'Gemini request failed';
-              UI.toast(`Gemini error: ${msg}`, 'error');
-              return { isError: true, title: query.slice(0, 72), verdict: 'API Error', bullets: [msg], expanded: msg, sourceLabel: 'Search', sourceUrl: `https://www.google.com/search?q=${encoded}`, queryTerm: query, imageUrl: '', followUps: [] };
-            }
+          const call = await Gemini.callModels(apiKey, {
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json' },
+          });
+          if (!call.ok) {
+            UI.toast(`Gemini failed: ${call.detail}`, 'error');
+            return {
+              isError: true,
+              title: query.slice(0, 72),
+              verdict: call.status ? `HTTP ${call.status}` : 'API Error',
+              bullets: [call.detail],
+              expanded: call.detail,
+              sourceLabel: 'Search',
+              sourceUrl: `https://www.google.com/search?q=${encoded}`,
+              queryTerm: query,
+              imageUrl: '',
+              followUps: [],
+            };
+          }
+          try {
+            const txt = JSON.parse(call.raw)?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            const parsed = JSON.parse((txt.match(/\{[\s\S]*\}/) || [txt])[0]);
+            const wantsImg = parsed.imageKind !== 'none' && Media.hasAppearanceIntent(query, category);
+            const imgQ = wantsImg ? Media.sanitizeSubject(parsed.imageQuery || '') : '';
+            const imgKind = wantsImg ? (['general', 'anime'].includes(parsed.imageKind) ? parsed.imageKind : Media.guessKind(query)) : 'none';
+            const followUps = Array.isArray(parsed.followUps)
+              ? parsed.followUps.map((f) => String(f || '').trim()).filter(Boolean).slice(0, 3)
+              : [];
+            return {
+              isError: false,
+              title: parsed.title || query,
+              verdict: parsed.verdict || category.toUpperCase(),
+              bullets: (parsed.bullets || []).slice(0, 4),
+              expanded: parsed.expanded || '',
+              sourceLabel: parsed.sourceLabel || 'Google Search',
+              sourceUrl: parsed.sourceUrl || `https://www.google.com/search?q=${encoded}`,
+              queryTerm: parsed.queryTerm || query,
+              imageQuery: imgQ,
+              imageKind: imgKind,
+              imageUrl: imgQ ? await Media.resolve(imgQ, imgKind, query) : '',
+              followUps,
+            };
+          } catch (err) {
+            const msg = err?.message || 'Could not parse Gemini response';
+            UI.toast(`Gemini parse error: ${msg}`, 'error');
+            return { isError: true, title: query.slice(0, 72), verdict: 'Parse Error', bullets: [msg], expanded: msg, sourceLabel: 'Search', sourceUrl: `https://www.google.com/search?q=${encoded}`, queryTerm: query, imageUrl: '', followUps: [] };
           }
         },
         summarize: async (lines, cards) => {
@@ -900,32 +951,12 @@
             cards.length ? 'Active Cards:\n' + cards.map((c) => `- ${c.parentCardId ? '[Follow-up] ' : ''}${c.title} (${c.verdict || ''}): ${(c.bullets || []).join('; ')}`).join('\n') : '',
           ].filter(Boolean).join('\n\n');
 
-          for (const model of ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite']) {
-            const ctrl = new AbortController();
-            const t = setTimeout(() => ctrl.abort(), 25000);
-            try {
-              const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                signal: ctrl.signal,
-                body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-              });
-              clearTimeout(t);
-              const raw = await res.text();
-              if (!res.ok) {
-                if ((res.status === 404 || res.status === 503 || res.status === 429) && model === 'gemini-3.5-flash-lite') continue;
-                throw new Error(`HTTP ${res.status}: ${Gemini.parseError(raw)}`);
-              }
-              const txt = JSON.parse(raw)?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-              const bullets = txt.split('\n').map((s) => s.replace(/^[-*•\d.)\s]+/, '').trim()).filter(Boolean).slice(0, 6);
-              if (bullets.length) return bullets;
-              throw new Error('Empty summary returned.');
-            } catch (err) {
-              clearTimeout(t);
-              if (model === 'gemini-3.5-flash-lite') continue;
-              throw err;
-            }
-          }
+          const call = await Gemini.callModels(apiKey, { contents: [{ parts: [{ text: prompt }] }] });
+          if (!call.ok) throw new Error(call.detail);
+          const txt = JSON.parse(call.raw)?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const bullets = txt.split('\n').map((s) => s.replace(/^[-*•\d.)\s]+/, '').trim()).filter(Boolean).slice(0, 6);
+          if (bullets.length) return bullets;
+          throw new Error('Empty summary returned.');
         },
       };
 
@@ -952,6 +983,7 @@
           document.body.setAttribute('data-theme', s.theme);
           document.body.setAttribute('data-accent', s.accent);
           document.body.setAttribute('data-font', s.fontSize);
+          document.getElementById('cardFeed').setAttribute('data-layout', s.layout || 'compact');
           document.querySelectorAll('.theme-swatch').forEach((el) => el.classList.toggle('active-ring', el.dataset.themeVal === s.theme));
           document.querySelectorAll('.layout-opt').forEach((el) => el.classList.toggle('active-ring', el.dataset.layoutVal === s.layout));
           document.querySelectorAll('.font-opt').forEach((el) => el.classList.toggle('active-ring', el.dataset.fontVal === s.fontSize));
@@ -972,6 +1004,8 @@
         renderCards: () => {
           const feed = document.getElementById('cardFeed');
           const empty = document.getElementById('emptyState');
+          const layout = state.settings.layout || 'compact';
+          feed.setAttribute('data-layout', layout);
           const cards = state.session.cards;
           if (!cards.length) { empty.classList.remove('hidden'); feed.innerHTML = ''; return; }
           empty.classList.add('hidden');
@@ -979,57 +1013,65 @@
             const isLatest = i === 0;
             const delBtn = `<button type="button" data-action="delete" data-id="${escapeHtml(card.id)}" class="card-action card-delete-btn absolute top-3 right-3 z-10 hud-muted hover:text-rose-500 transition" aria-label="Delete card"><i class="fa-solid fa-xmark text-xs"></i></button>`;
             if (card.loading) {
-              return `<article class="relative hud-card ${isLatest ? 'hero-card' : ''} ${card.parentCardId ? 'chain-card' : ''} rounded-3xl p-4 pr-12 space-y-2.5">${delBtn}<div class="flex items-center gap-2.5 text-sm hud-muted"><span class="hud-spinner"></span><span class="truncate">Searching: ${escapeHtml(card.query)}</span></div></article>`;
+              return `<article class="relative hud-card ${isLatest ? 'hero-card' : ''} ${card.parentCardId ? 'chain-card' : ''} rounded-3xl p-4 pr-12 space-y-2.5">${delBtn}<div class="card-body-pad flex items-center gap-2.5 text-sm hud-muted"><span class="hud-spinner"></span><span class="truncate">Searching: ${escapeHtml(card.query)}</span></div></article>`;
             }
             const url = card.sourceUrl || `https://www.google.com/search?q=${encodeURIComponent(card.queryTerm || card.title)}`;
             const rabbitChips = (card.followUps && card.followUps.length)
               ? `<div class="mt-3 flex flex-wrap gap-1.5">${card.followUps.map((q) => `<button type="button" data-action="rabbit-hole" data-id="${escapeHtml(card.id)}" data-query="${escapeHtml(q)}" class="card-action px-2.5 py-1.5 rounded-2xl accent-soft border text-[11px] font-bold text-left leading-snug active:scale-95 transition"><i class="fa-solid fa-sparkles mr-1 opacity-80"></i>${escapeHtml(q)}</button>`).join('')}</div>`
               : '';
+            const mediaBlock = card.retryingPhoto
+              ? '<div class="card-media-btn mb-3 rounded-2xl border hud-border px-3 py-4 flex items-center gap-2 text-xs hud-muted"><span class="hud-spinner"></span><span>Retrying photo lookup…</span></div>'
+              : (card.imageUrl
+                ? `<button type="button" data-action="view-image" data-id="${escapeHtml(card.id)}" class="card-action card-media-btn block w-full mb-3 rounded-2xl border hud-border bg-slate-950/5 overflow-hidden"><img src="${escapeHtml(card.imageUrl)}" alt="${escapeHtml(card.imageQuery || card.title)}" loading="lazy" onerror="this.closest('button').remove()" class="card-media-img w-full max-h-64 object-contain mx-auto" /></button>`
+                : '');
+            const tldrBlock = `<div class="card-tldr mb-3 rounded-2xl border px-4 py-2.5 ${card.isError ? 'bg-rose-500/15 border-rose-500/40 text-rose-500' : 'accent-soft border'}">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider opacity-75 mb-0.5">TLDR</div>
+              <div class="card-tldr-val whitespace-normal break-words text-base sm:text-lg font-extrabold leading-snug">${escapeHtml(card.verdict || card.category)}</div>
+            </div>`;
             return `
               <article class="relative hud-card ${isLatest ? 'hero-card' : ''} ${card.id === state.justReadyCardId ? 'card-pop-ready' : ''} ${card.parentCardId ? 'chain-card' : ''} ${card.isError ? 'border-rose-500/40' : ''} rounded-3xl p-4">
                 ${delBtn}
-                <div class="hud-surface border rounded-2xl px-3 py-2 mr-9 mb-3.5 space-y-1">
-                  <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                      ${isLatest ? '<span class="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full accent-bg shrink-0">Last Triggered</span>' : ''}
-                      ${card.edited ? '<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-full accent-soft border shrink-0">Edited</span>' : ''}
-                      <span class="text-xs hud-muted truncate">${escapeHtml(card.phrase || '')}</span>
+                ${layout === 'visual' ? mediaBlock : ''}
+                <div class="card-body-pad">
+                  <div class="card-meta-box hud-surface border rounded-2xl px-3 py-2 mr-9 mb-3.5 space-y-1">
+                    <div class="card-meta-row flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        ${isLatest ? '<span class="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full accent-bg shrink-0">Last Triggered</span>' : ''}
+                        ${card.edited ? '<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-full accent-soft border shrink-0">Edited</span>' : ''}
+                        <span class="text-xs hud-muted truncate">${escapeHtml(card.phrase || '')}</span>
+                      </div>
+                      <span class="text-xs font-mono hud-muted shrink-0">${escapeHtml(card.time)}</span>
                     </div>
-                    <span class="text-xs font-mono hud-muted shrink-0">${escapeHtml(card.time)}</span>
+                    ${card.parentCardId ? `<div class="text-[11px] font-semibold accent-text truncate">Chain #${escapeHtml(card.chainStep || 2)} • ${escapeHtml(card.parentTitle || '')}</div>` : ''}
+                    <h3 class="text-xs font-medium hud-muted leading-snug">${escapeHtml(card.title)}</h3>
                   </div>
-                  ${card.parentCardId ? `<div class="text-[11px] font-semibold accent-text truncate">Chain #${escapeHtml(card.chainStep || 2)} • ${escapeHtml(card.parentTitle || '')}</div>` : ''}
-                  <h3 class="text-xs font-medium hud-muted leading-snug">${escapeHtml(card.title)}</h3>
-                </div>
-                <div class="mb-3 rounded-2xl border px-4 py-2.5 ${card.isError ? 'bg-rose-500/15 border-rose-500/40 text-rose-500' : 'accent-soft border'}">
-                  <div class="text-[10px] font-extrabold uppercase tracking-wider opacity-75 mb-0.5">TLDR</div>
-                  <div class="whitespace-normal break-words text-base sm:text-lg font-extrabold leading-snug">${escapeHtml(card.verdict || card.category)}</div>
-                </div>
-                ${card.retryingPhoto ? '<div class="mb-3 rounded-2xl border hud-border px-3 py-4 flex items-center gap-2 text-xs hud-muted"><span class="hud-spinner"></span><span>Retrying photo lookup…</span></div>'
-                  : (card.imageUrl ? `<button type="button" data-action="view-image" data-id="${escapeHtml(card.id)}" class="card-action block w-full mb-3 rounded-2xl border hud-border bg-slate-950/5 overflow-hidden"><img src="${escapeHtml(card.imageUrl)}" alt="${escapeHtml(card.imageQuery || card.title)}" loading="lazy" onerror="this.closest('button').remove()" class="w-full max-h-64 object-contain mx-auto" /></button>` : '')}
-                <ul class="card-bullets space-y-1 text-xs hud-muted leading-snug">${(card.bullets || []).map((b) => `<li class="flex items-start gap-2"><span class="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style="background:${card.isError ? '#f43f5e' : 'var(--accent)'}"></span><span>${escapeHtml(b)}</span></li>`).join('')}</ul>
-                ${rabbitChips}
-                ${card.expandedOpen ? `<div class="mt-3 pt-3 border-t hud-border text-sm hud-muted leading-relaxed break-words">${escapeHtml(card.expanded || '')}</div>` : ''}
-                <div class="mt-3 pt-2.5 border-t hud-border space-y-2 text-xs">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <button type="button" data-action="followup" data-id="${escapeHtml(card.id)}" class="card-action px-2.5 py-1 rounded-xl accent-soft border font-bold active:scale-95 transition">
-                      <i class="fa-solid fa-reply mr-1"></i>Follow Up
-                    </button>
-                    <button type="button" data-action="retry-query" data-id="${escapeHtml(card.id)}" class="card-action px-2.5 py-1 rounded-xl hud-surface border font-semibold ${card.isError ? 'text-rose-500 border-rose-500/40' : 'hud-text'} active:scale-95 transition" title="Resubmit query">
-                      <i class="fa-solid fa-arrows-rotate mr-1"></i>Retry
-                    </button>
-                    <button type="button" data-action="retry-photo" data-id="${escapeHtml(card.id)}" class="card-action px-2.5 py-1 rounded-xl hud-surface border font-semibold hud-muted hover:hud-text active:scale-95 transition" title="Retry photo">
-                      <i class="fa-solid fa-image mr-1"></i>Photo
-                    </button>
-                    ${isLatest ? `<button type="button" data-action="edit" data-id="${escapeHtml(card.id)}" class="card-action px-2.5 py-1 rounded-xl hud-surface border font-semibold hud-muted hover:hud-text active:scale-95 transition"><i class="fa-solid fa-pen mr-1"></i>Edit</button>` : ''}
-                  </div>
-                  <div class="flex items-center justify-between gap-2 pt-0.5">
-                    <div class="flex items-center gap-3">
-                      <button type="button" data-action="expand" data-id="${escapeHtml(card.id)}" class="card-action font-semibold hud-muted hover:hud-text transition">${card.expandedOpen ? 'Less' : '+ More'}</button>
-                      <button type="button" data-action="share" data-id="${escapeHtml(card.id)}" class="card-action font-semibold hud-muted hover:hud-text transition"><i class="fa-solid fa-share-nodes mr-1"></i>Share</button>
+                  ${tldrBlock}
+                  ${layout !== 'visual' ? mediaBlock : ''}
+                  <ul class="card-bullets space-y-1 text-xs hud-muted leading-snug">${(card.bullets || []).map((b) => `<li class="flex items-start gap-2"><span class="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style="background:${card.isError ? '#f43f5e' : 'var(--accent)'}"></span><span>${escapeHtml(b)}</span></li>`).join('')}</ul>
+                  ${rabbitChips}
+                  ${card.expandedOpen ? `<div class="mt-3 pt-3 border-t hud-border text-sm hud-muted leading-relaxed break-words">${escapeHtml(card.expanded || '')}</div>` : ''}
+                  <div class="mt-3 pt-2.5 border-t hud-border space-y-2 text-xs">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <button type="button" data-action="followup" data-id="${escapeHtml(card.id)}" class="card-action px-2.5 py-1 rounded-xl accent-soft border font-bold active:scale-95 transition">
+                        <i class="fa-solid fa-reply mr-1"></i>Follow Up
+                      </button>
+                      <button type="button" data-action="retry-query" data-id="${escapeHtml(card.id)}" class="card-action px-2.5 py-1 rounded-xl hud-surface border font-semibold ${card.isError ? 'text-rose-500 border-rose-500/40' : 'hud-text'} active:scale-95 transition" title="Resubmit query">
+                        <i class="fa-solid fa-arrows-rotate mr-1"></i>Retry
+                      </button>
+                      <button type="button" data-action="retry-photo" data-id="${escapeHtml(card.id)}" class="card-action px-2.5 py-1 rounded-xl hud-surface border font-semibold hud-muted hover:hud-text active:scale-95 transition" title="Retry photo">
+                        <i class="fa-solid fa-image mr-1"></i>Photo
+                      </button>
+                      ${isLatest ? `<button type="button" data-action="edit" data-id="${escapeHtml(card.id)}" class="card-action px-2.5 py-1 rounded-xl hud-surface border font-semibold hud-muted hover:hud-text active:scale-95 transition"><i class="fa-solid fa-pen mr-1"></i>Edit</button>` : ''}
                     </div>
-                    <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="font-semibold accent-text truncate max-w-[48%]">
-                      ${escapeHtml(card.sourceLabel || 'Source')} <i class="fa-solid fa-arrow-up-right-from-square text-[10px] ml-0.5 opacity-80"></i>
-                    </a>
+                    <div class="flex items-center justify-between gap-2 pt-0.5">
+                      <div class="flex items-center gap-3">
+                        <button type="button" data-action="expand" data-id="${escapeHtml(card.id)}" class="card-action font-semibold hud-muted hover:hud-text transition">${card.expandedOpen ? 'Less' : '+ More'}</button>
+                        <button type="button" data-action="share" data-id="${escapeHtml(card.id)}" class="card-action font-semibold hud-muted hover:hud-text transition"><i class="fa-solid fa-share-nodes mr-1"></i>Share</button>
+                      </div>
+                      <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="font-semibold accent-text truncate max-w-[48%]">
+                        ${escapeHtml(card.sourceLabel || 'Source')} <i class="fa-solid fa-arrow-up-right-from-square text-[10px] ml-0.5 opacity-80"></i>
+                      </a>
+                    </div>
                   </div>
                 </div>
               </article>
