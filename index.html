@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6.5.3</title>
+  <title>PocketHUD v6.5.4</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -213,7 +213,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.5.3</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.5.4</span>
             </div>
             <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
@@ -501,7 +501,7 @@
 
   <script>
     const PocketHUD = (() => {
-      const VERSION = '6.5.3';
+      const VERSION = '6.5.4';
       const STORAGE_KEYS = {
         settings: 'pockethud_v5_settings',
         history: 'pockethud_v5_history',
@@ -602,7 +602,9 @@
           time: line.time || '',
           text: String(line.text || ''),
         }));
-        const cards = (Array.isArray(s.cards) ? s.cards : []).filter((c) => !c.deletedPlaceholder);
+        const cards = (Array.isArray(s.cards) ? s.cards : [])
+          .filter((c) => !c.deletedPlaceholder)
+          .map((c) => ({ ...c, followUps: Array.isArray(c.followUps) ? c.followUps.slice(0, 3) : [] }));
         const dismissedSet = new Set(Array.isArray(s.dismissedLineIds) ? s.dismissedLineIds : []);
         if (Array.isArray(s.dismissedTranscriptIndices)) {
           for (const idx of s.dismissedTranscriptIndices) {
@@ -791,10 +793,18 @@
             return e?.status ? `${e.status}: ${e.message}` : (e?.message || raw);
           } catch { return raw || 'No response body.'; }
         },
+        fallbackFollowUps: (query) => {
+          const shortQ = String(query || '').replace(/[?!.]+$/g, '').trim().slice(0, 38) || 'this topic';
+          return [
+            `Explain ${shortQ} in simpler terms`,
+            `Give a real-world example of ${shortQ}`,
+            `What is a common myth about ${shortQ}?`,
+          ];
+        },
         lookup: async (query, category, context, parentCard) => {
           const encoded = encodeURIComponent(query);
           if (!navigator.onLine) {
-            return { isError: true, title: query.slice(0, 72), verdict: 'OFFLINE', bullets: ['Offline — reconnect for Gemini lookup.'], expanded: '', sourceLabel: 'Search', sourceUrl: `https://www.google.com/search?q=${encoded}`, queryTerm: query, imageUrl: '' };
+            return { isError: true, title: query.slice(0, 72), verdict: 'OFFLINE', bullets: ['Offline — reconnect for Gemini lookup.'], expanded: '', sourceLabel: 'Search', sourceUrl: `https://www.google.com/search?q=${encoded}`, queryTerm: query, imageUrl: '', followUps: [] };
           }
           const apiKey = (state.settings.apiKey || '').trim();
           if (!apiKey) {
@@ -813,11 +823,12 @@
               imageQuery: imgQ,
               imageKind: imgKind,
               imageUrl: imgQ ? await Media.resolve(imgQ, imgKind, query) : '',
+              followUps: Gemini.fallbackFollowUps(query),
             };
           }
 
           const prompt = [
-            'Return ONLY valid JSON with keys: title, verdict, bullets (3-4 short strings), expanded, sourceLabel, sourceUrl, queryTerm, imageQuery, imageKind ("general"|"anime"|"none").',
+            'Return ONLY valid JSON with keys: title, verdict, bullets (3-4 short strings), expanded, sourceLabel, sourceUrl, queryTerm, imageQuery, imageKind ("general"|"anime"|"none"), followUps (array of 2-3 short, specific curiosity-driven follow-up questions the user might tap next).',
             'For imageQuery, use ONLY the canonical entity/proper name (e.g., "Black-capped chickadee", "Eiffel Tower"). NEVER include poses, actions, lighting, or scene words (no perched, sitting, flying, bird, photo, portrait). Set imageQuery to "" for non-appearance questions.',
             `Category: ${category}`,
             parentCard ? `Prior card: ${parentCard.title} — ${parentCard.verdict} — ${(parentCard.bullets || []).join(' | ')}` : `Context: ${context}`,
@@ -843,13 +854,16 @@
                 if ((res.status === 503 || res.status === 429) && model === 'gemini-3.5-flash-lite') continue;
                 const detail = Gemini.parseError(raw);
                 UI.toast(`Gemini HTTP ${res.status}: ${detail}`, 'error');
-                return { isError: true, title: query.slice(0, 72), verdict: `HTTP ${res.status}`, bullets: [detail], expanded: detail, sourceLabel: 'Search', sourceUrl: `https://www.google.com/search?q=${encoded}`, queryTerm: query, imageUrl: '' };
+                return { isError: true, title: query.slice(0, 72), verdict: `HTTP ${res.status}`, bullets: [detail], expanded: detail, sourceLabel: 'Search', sourceUrl: `https://www.google.com/search?q=${encoded}`, queryTerm: query, imageUrl: '', followUps: [] };
               }
               const txt = JSON.parse(raw)?.candidates?.[0]?.content?.parts?.[0]?.text || '';
               const parsed = JSON.parse((txt.match(/\{[\s\S]*\}/) || [txt])[0]);
               const wantsImg = parsed.imageKind !== 'none' && Media.hasAppearanceIntent(query, category);
               const imgQ = wantsImg ? Media.sanitizeSubject(parsed.imageQuery || '') : '';
               const imgKind = wantsImg ? (['general', 'anime'].includes(parsed.imageKind) ? parsed.imageKind : Media.guessKind(query)) : 'none';
+              const followUps = Array.isArray(parsed.followUps)
+                ? parsed.followUps.map((f) => String(f || '').trim()).filter(Boolean).slice(0, 3)
+                : [];
               return {
                 isError: false,
                 title: parsed.title || query,
@@ -862,13 +876,14 @@
                 imageQuery: imgQ,
                 imageKind: imgKind,
                 imageUrl: imgQ ? await Media.resolve(imgQ, imgKind, query) : '',
+                followUps,
               };
             } catch (err) {
               clearTimeout(t);
               if (model === 'gemini-3.5-flash-lite') continue;
               const msg = err?.message || 'Gemini request failed';
               UI.toast(`Gemini error: ${msg}`, 'error');
-              return { isError: true, title: query.slice(0, 72), verdict: 'API Error', bullets: [msg], expanded: msg, sourceLabel: 'Search', sourceUrl: `https://www.google.com/search?q=${encoded}`, queryTerm: query, imageUrl: '' };
+              return { isError: true, title: query.slice(0, 72), verdict: 'API Error', bullets: [msg], expanded: msg, sourceLabel: 'Search', sourceUrl: `https://www.google.com/search?q=${encoded}`, queryTerm: query, imageUrl: '', followUps: [] };
             }
           }
         },
@@ -967,6 +982,9 @@
               return `<article class="relative hud-card ${isLatest ? 'hero-card' : ''} ${card.parentCardId ? 'chain-card' : ''} rounded-3xl p-4 pr-12 space-y-2.5">${delBtn}<div class="flex items-center gap-2.5 text-sm hud-muted"><span class="hud-spinner"></span><span class="truncate">Searching: ${escapeHtml(card.query)}</span></div></article>`;
             }
             const url = card.sourceUrl || `https://www.google.com/search?q=${encodeURIComponent(card.queryTerm || card.title)}`;
+            const rabbitChips = (card.followUps && card.followUps.length)
+              ? `<div class="mt-3 flex flex-wrap gap-1.5">${card.followUps.map((q) => `<button type="button" data-action="rabbit-hole" data-id="${escapeHtml(card.id)}" data-query="${escapeHtml(q)}" class="card-action px-2.5 py-1.5 rounded-2xl accent-soft border text-[11px] font-bold text-left leading-snug active:scale-95 transition"><i class="fa-solid fa-sparkles mr-1 opacity-80"></i>${escapeHtml(q)}</button>`).join('')}</div>`
+              : '';
             return `
               <article class="relative hud-card ${isLatest ? 'hero-card' : ''} ${card.id === state.justReadyCardId ? 'card-pop-ready' : ''} ${card.parentCardId ? 'chain-card' : ''} ${card.isError ? 'border-rose-500/40' : ''} rounded-3xl p-4">
                 ${delBtn}
@@ -989,6 +1007,7 @@
                 ${card.retryingPhoto ? '<div class="mb-3 rounded-2xl border hud-border px-3 py-4 flex items-center gap-2 text-xs hud-muted"><span class="hud-spinner"></span><span>Retrying photo lookup…</span></div>'
                   : (card.imageUrl ? `<button type="button" data-action="view-image" data-id="${escapeHtml(card.id)}" class="card-action block w-full mb-3 rounded-2xl border hud-border bg-slate-950/5 overflow-hidden"><img src="${escapeHtml(card.imageUrl)}" alt="${escapeHtml(card.imageQuery || card.title)}" loading="lazy" onerror="this.closest('button').remove()" class="w-full max-h-64 object-contain mx-auto" /></button>` : '')}
                 <ul class="card-bullets space-y-1 text-xs hud-muted leading-snug">${(card.bullets || []).map((b) => `<li class="flex items-start gap-2"><span class="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style="background:${card.isError ? '#f43f5e' : 'var(--accent)'}"></span><span>${escapeHtml(b)}</span></li>`).join('')}</ul>
+                ${rabbitChips}
                 ${card.expandedOpen ? `<div class="mt-3 pt-3 border-t hud-border text-sm hud-muted leading-relaxed break-words">${escapeHtml(card.expanded || '')}</div>` : ''}
                 <div class="mt-3 pt-2.5 border-t hud-border flex items-center justify-between gap-2 text-xs">
                   <div class="flex items-center gap-3 flex-wrap">
@@ -1081,7 +1100,7 @@
         const pending = {
           id, loading: true, isError: false, category, phrase, query, sourceLineId,
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          expandedOpen: false, edited: false, retryingPhoto: false,
+          expandedOpen: false, edited: false, retryingPhoto: false, followUps: [],
           parentCardId: parentCard?.id || null,
           parentTitle: parentCard ? (parentCard.title || parentCard.query).slice(0, 52) : '',
           chainStep: parentCard ? (parentCard.chainStep || 1) + 1 : 1,
@@ -1241,6 +1260,10 @@
             document.getElementById('followUpParentLabel').textContent = `Chained from: ${(card.title || card.query).slice(0, 60)}`;
             document.getElementById('followUpInput').value = '';
             document.getElementById('followUpSheet').classList.remove('hidden');
+          } else if (action === 'rabbit-hole') {
+            const q = btn.dataset.query;
+            if (!q) return;
+            runLookup(q, Triggers.detect(q)?.category || 'explain', 'follow-up', { parentCard: card, bypassCooldown: true });
           } else if (action === 'retry-photo') {
             const rawSubj = prompt('Retry photo lookup with subject/alias:', card.imageQuery || Media.sanitizeSubject(card.query) || card.title);
             const subj = Media.sanitizeSubject(rawSubj);
