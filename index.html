@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6.5.7</title>
+  <title>PocketHUD v6.5.8</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -124,56 +124,11 @@
     .hud-card.hero-card .card-bullets { font-size: 0.875rem; line-height: 1.42; }
     .hud-card.hero-card .card-bullets li { margin-bottom: 4px; }
 
-    /* Layout 1: Split Dashboard (no Live transcript panel; crisp top accent bar) */
-    #cardFeed[data-layout="split"] article { border-top: 3px solid var(--accent); }
-    #cardFeed[data-layout="split"] .card-meta-row { display: grid; grid-template-columns: 1fr auto; align-items: center; }
-
-    /* Layout 2: Timeline Rail (vertical rail + branching follow-ups) */
-    #cardFeed[data-layout="timeline"] {
-      position: relative;
-      padding-left: 26px;
-    }
-    #cardFeed[data-layout="timeline"]::before {
-      content: '';
-      position: absolute;
-      left: 9px;
-      top: 12px;
-      bottom: 12px;
-      width: 2px;
-      background: var(--accent-border);
-      border-radius: 999px;
-    }
-    #cardFeed[data-layout="timeline"] article::before {
-      content: '';
-      position: absolute;
-      left: -21px;
-      top: 22px;
-      width: 10px;
-      height: 10px;
-      border-radius: 999px;
-      background: var(--accent);
-      border: 2px solid var(--bg-main);
-      box-shadow: 0 0 0 2px var(--accent-soft);
-    }
-    #cardFeed[data-layout="timeline"] article.chain-card {
-      margin-left: 18px;
-      border-left: 3px solid var(--accent);
-    }
-    #cardFeed[data-layout="timeline"] article.chain-card::before {
-      left: -28px;
-      width: 20px;
-      height: 2px;
-      top: 26px;
-      border-radius: 0;
-      border: none;
-      box-shadow: none;
-      background: var(--accent-border);
-    }
-
-    /* Layout 3: Hero + Accordion Feed */
+    /* Hero + Accordion Feed */
     #cardFeed[data-layout="accordion"] article.acc-collapsed {
-      padding: 12px 14px;
+      padding: 13px 16px;
       cursor: pointer;
+      user-select: none;
     }
     #cardFeed[data-layout="accordion"] article.acc-collapsed:hover {
       border-color: var(--accent-border);
@@ -273,7 +228,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.5.7</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.5.8</span>
             </div>
             <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
@@ -339,7 +294,7 @@
         <p id="emptyStateText" class="text-sm font-semibold hud-muted">No cards yet. Ask a who/what/where/when/why question or use Send Line.</p>
       </div>
 
-      <div id="cardFeed" data-layout="split" class="space-y-3"></div>
+      <div id="cardFeed" data-layout="accordion" class="space-y-3"></div>
     </section>
 
     <section id="tab-transcript" class="hidden space-y-3 min-w-0">
@@ -488,13 +443,9 @@
         </div>
       </div>
 
-      <div>
-        <div class="text-xs font-bold hud-muted mb-2">Layout</div>
-        <div class="space-y-1.5">
-          <button type="button" data-layout-val="split" class="layout-opt w-full text-left p-2.5 rounded-2xl hud-surface border text-xs"><div class="font-bold hud-text">Split Dashboard</div><div class="text-xs hud-muted">Clean accent-barred desk cards (no Live transcript panel).</div></button>
-          <button type="button" data-layout-val="timeline" class="layout-opt w-full text-left p-2.5 rounded-2xl hud-surface border text-xs"><div class="font-bold hud-text">Timeline Rail</div><div class="text-xs hud-muted">Vertical timestamp rail with branching follow-up chains.</div></button>
-          <button type="button" data-layout-val="accordion" class="layout-opt w-full text-left p-2.5 rounded-2xl hud-surface border text-xs"><div class="font-bold hud-text">Hero + Accordion</div><div class="text-xs hud-muted">Latest card is full hero; older cards collapse to Title + TLDR.</div></button>
-        </div>
+      <div class="hud-surface border rounded-2xl p-3 text-xs space-y-0.5">
+        <div class="font-bold hud-text">Layout: Hero + Accordion</div>
+        <div class="hud-muted">Latest card stays full hero; older cards expand on click and show X only when expanded.</div>
       </div>
 
       <div class="hud-surface border rounded-2xl p-3 space-y-2.5 text-xs">
@@ -553,9 +504,8 @@
 
   <script>
     const PocketHUD = (() => {
-      const VERSION = '6.5.7';
+      const VERSION = '6.5.8';
       const MODEL_CANDIDATES = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.0-flash-lite'];
-      const VALID_LAYOUTS = new Set(['split', 'timeline', 'accordion']);
       const STORAGE_KEYS = {
         settings: 'pockethud_v5_settings',
         history: 'pockethud_v5_history',
@@ -634,11 +584,9 @@
       })();
 
       const defaultSettings = () => ({
-        theme: 'cloud', accent: 'sky', layout: 'split', fontSize: 'normal',
+        theme: 'cloud', accent: 'sky', layout: 'accordion', fontSize: 'normal',
         cooldown: 6, haptic: true, wakeLock: false, apiKey: '', customTriggers: [],
       });
-
-      const normalizeLayout = (val) => VALID_LAYOUTS.has(val) ? val : 'split';
 
       const createEmptySession = () => ({
         id: makeId('sess'),
@@ -681,7 +629,7 @@
 
       const rawSettings = Storage.readJSON(STORAGE_KEYS.settings, {});
       const state = {
-        settings: { ...defaultSettings(), ...rawSettings, layout: normalizeLayout(rawSettings.layout) },
+        settings: { ...defaultSettings(), ...rawSettings, layout: 'accordion' },
         history: Storage.readJSON(STORAGE_KEYS.history, []),
         session: normalizeSession(Storage.readJSON(STORAGE_KEYS.session, null)),
         undoQueue: new Map(),
@@ -701,6 +649,11 @@
           return state.session.transcript.filter((l) => !dismissed.has(l.id));
         },
         activeCards: () => state.session.cards.filter((c) => !c.loading),
+        isCardExpanded: (cardId, index = -1) => {
+          if (index === 0) return true;
+          if (index === -1 && state.session.cards[0]?.id === cardId) return true;
+          return state.expandedAccordionIds.has(cardId);
+        },
         markRecapStale: () => {
           if (Array.isArray(state.session.recap) && state.session.recap.length) {
             state.session.recapStale = true;
@@ -727,6 +680,7 @@
         deleteCard: (cardId) => {
           const idx = state.session.cards.findIndex((c) => c.id === cardId);
           if (idx === -1) return;
+          if (!SessionView.isCardExpanded(cardId, idx)) return;
           const [card] = state.session.cards.splice(idx, 1);
           state.expandedAccordionIds.delete(cardId);
 
@@ -1017,13 +971,12 @@
         },
         applySettings: () => {
           const s = state.settings;
-          s.layout = normalizeLayout(s.layout);
+          s.layout = 'accordion';
           document.body.setAttribute('data-theme', s.theme);
           document.body.setAttribute('data-accent', s.accent);
           document.body.setAttribute('data-font', s.fontSize);
-          document.getElementById('cardFeed').setAttribute('data-layout', s.layout);
+          document.getElementById('cardFeed').setAttribute('data-layout', 'accordion');
           document.querySelectorAll('.theme-swatch').forEach((el) => el.classList.toggle('active-ring', el.dataset.themeVal === s.theme));
-          document.querySelectorAll('.layout-opt').forEach((el) => el.classList.toggle('active-ring', el.dataset.layoutVal === s.layout));
           document.querySelectorAll('.font-opt').forEach((el) => el.classList.toggle('active-ring', el.dataset.fontVal === s.fontSize));
           document.getElementById('cooldownSlider').value = s.cooldown;
           document.getElementById('cooldownValLabel').textContent = s.cooldown + 's';
@@ -1041,31 +994,28 @@
         renderCards: () => {
           const feed = document.getElementById('cardFeed');
           const empty = document.getElementById('emptyState');
-          const layout = normalizeLayout(state.settings.layout);
-          feed.setAttribute('data-layout', layout);
+          feed.setAttribute('data-layout', 'accordion');
           const cards = state.session.cards;
           if (!cards.length) { empty.classList.remove('hidden'); feed.innerHTML = ''; return; }
           empty.classList.add('hidden');
           feed.innerHTML = cards.map((card, i) => {
             const isLatest = i === 0;
-            const delBtn = `<button type="button" data-action="delete" data-id="${escapeHtml(card.id)}" class="card-action card-delete-btn absolute top-3 right-3 z-10 hud-muted hover:text-rose-500 transition" aria-label="Delete card"><i class="fa-solid fa-xmark text-xs"></i></button>`;
+            const isExpanded = SessionView.isCardExpanded(card.id, i);
+            const delBtn = isExpanded
+              ? `<button type="button" data-action="delete" data-id="${escapeHtml(card.id)}" class="card-action card-delete-btn absolute top-3 right-3 z-10 hud-muted hover:text-rose-500 transition" aria-label="Delete card"><i class="fa-solid fa-xmark text-xs"></i></button>`
+              : '';
             if (card.loading) {
               return `<article class="relative hud-card ${isLatest ? 'hero-card' : ''} ${card.parentCardId ? 'chain-card' : ''} rounded-3xl p-4 pr-12 space-y-2.5">${delBtn}<div class="flex items-center gap-2.5 text-sm hud-muted"><span class="hud-spinner"></span><span class="truncate">Searching: ${escapeHtml(card.query)}</span></div></article>`;
             }
 
-            const isAccordionCollapsed = layout === 'accordion' && !isLatest && !state.expandedAccordionIds.has(card.id);
-            if (isAccordionCollapsed) {
+            if (!isExpanded) {
               return `
-                <article data-action="toggle-acc" data-id="${escapeHtml(card.id)}" class="card-action relative hud-card acc-collapsed ${card.parentCardId ? 'chain-card' : ''} ${card.isError ? 'border-rose-500/40' : ''} rounded-2xl pr-10 space-y-1">
-                  ${delBtn}
+                <article data-action="toggle-acc" data-id="${escapeHtml(card.id)}" class="card-action relative hud-card acc-collapsed ${card.parentCardId ? 'chain-card' : ''} ${card.isError ? 'border-rose-500/40' : ''} rounded-2xl space-y-1">
                   <div class="flex items-center justify-between gap-2">
                     <span class="text-xs font-medium hud-muted truncate">${escapeHtml(card.title)}</span>
                     <span class="text-[11px] font-mono hud-muted shrink-0">${escapeHtml(card.time)}</span>
                   </div>
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="text-sm font-extrabold truncate ${card.isError ? 'text-rose-500' : 'accent-text'}">${escapeHtml(card.verdict || card.category)}</span>
-                    <span class="acc-toggle-pill text-[10px] font-bold uppercase accent-soft border shrink-0">Expand</span>
-                  </div>
+                  <div class="text-sm font-extrabold truncate ${card.isError ? 'text-rose-500' : 'accent-text'}">${escapeHtml(card.verdict || card.category)}</div>
                 </article>
               `;
             }
@@ -1083,7 +1033,7 @@
               <div class="text-[10px] font-extrabold uppercase tracking-wider opacity-75 mb-0.5">TLDR</div>
               <div class="whitespace-normal break-words text-base sm:text-lg font-extrabold leading-snug">${escapeHtml(card.verdict || card.category)}</div>
             </div>`;
-            const collapseBtn = (layout === 'accordion' && !isLatest)
+            const collapseBtn = !isLatest
               ? `<button type="button" data-action="toggle-acc" data-id="${escapeHtml(card.id)}" class="card-action acc-toggle-pill text-[10px] font-bold uppercase hud-surface border hud-muted">Collapse</button>`
               : '';
 
@@ -1091,7 +1041,7 @@
               <article class="relative hud-card ${isLatest ? 'hero-card' : ''} ${card.id === state.justReadyCardId ? 'card-pop-ready' : ''} ${card.parentCardId ? 'chain-card' : ''} ${card.isError ? 'border-rose-500/40' : ''} rounded-3xl p-4">
                 ${delBtn}
                 <div class="hud-surface border rounded-2xl px-3 py-2 mr-9 mb-3.5 space-y-1">
-                  <div class="card-meta-row flex items-center justify-between gap-2">
+                  <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-1.5 min-w-0">
                       ${isLatest ? '<span class="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full accent-bg shrink-0">Last Triggered</span>' : ''}
                       ${card.edited ? '<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-full accent-soft border shrink-0">Edited</span>' : ''}
@@ -1487,11 +1437,10 @@
         document.getElementById('openSettingsBtn').addEventListener('click', () => { UI.applySettings(); settingsModal.classList.remove('hidden'); });
         ['closeSettingsBtn', 'doneSettingsBtn'].forEach((id) => document.getElementById(id).addEventListener('click', () => settingsModal.classList.add('hidden')));
 
-        const saveSettings = () => { Storage.writeJSON(STORAGE_KEYS.settings, state.settings); UI.applySettings(); UI.renderCards(); };
+        const saveSettings = () => { state.settings.layout = 'accordion'; Storage.writeJSON(STORAGE_KEYS.settings, state.settings); UI.applySettings(); UI.renderCards(); };
         document.getElementById('saveApiKeyBtn').addEventListener('click', () => { state.settings.apiKey = document.getElementById('geminiApiKeyInput').value.trim(); saveSettings(); UI.toast('Saved API key.', 'success'); });
         document.querySelectorAll('.theme-swatch').forEach((b) => b.addEventListener('click', () => { state.settings.theme = b.dataset.themeVal; saveSettings(); }));
         document.querySelectorAll('.accent-swatch').forEach((b) => b.addEventListener('click', () => { state.settings.accent = b.dataset.accentVal; saveSettings(); }));
-        document.querySelectorAll('.layout-opt').forEach((b) => b.addEventListener('click', () => { state.settings.layout = normalizeLayout(b.dataset.layoutVal); saveSettings(); }));
         document.querySelectorAll('.font-opt').forEach((b) => b.addEventListener('click', () => { state.settings.fontSize = b.dataset.fontVal; saveSettings(); }));
         document.getElementById('cooldownSlider').addEventListener('input', (e) => { state.settings.cooldown = Number(e.target.value) || 6; document.getElementById('cooldownValLabel').textContent = state.settings.cooldown + 's'; Storage.writeJSON(STORAGE_KEYS.settings, state.settings); });
         document.getElementById('hapticToggle').addEventListener('change', (e) => { state.settings.haptic = e.target.checked; saveSettings(); });
@@ -1508,7 +1457,7 @@
           state.settings.customTriggers.splice(Number(btn.dataset.trigIdx), 1); saveSettings();
         });
 
-        document.getElementById('exportJsonBtn').addEventListener('click', () => downloadFile(`pockethud-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ app: 'PocketHUD', schemaVersion: 1, appVersion: VERSION, exportedAt: new Date().toISOString(), data: { settings: { ...state.settings, apiKey: '' }, history: state.history, session: { ...state.session, cards: SessionView.activeCards() } } }, null, 2), 'application/json'));
+        document.getElementById('exportJsonBtn').addEventListener('click', () => downloadFile(`pockethud-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ app: 'PocketHUD', schemaVersion: 1, appVersion: VERSION, exportedAt: new Date().toISOString(), data: { settings: { ...state.settings, layout: 'accordion', apiKey: '' }, history: state.history, session: { ...state.session, cards: SessionView.activeCards() } } }, null, 2), 'application/json'));
         document.getElementById('exportMarkdownBtn').addEventListener('click', () => {
           const md = ['# PocketHUD Backup', '', ...SessionView.activeLines().map((l) => `- **${l.time}** ${l.text}`), '', ...SessionView.activeCards().flatMap((c) => [`### ${c.title}`, `**${c.verdict || ''}**`, ...(c.bullets || []).map((b) => `- ${b}`), ''])].join('\n');
           downloadFile(`pockethud-backup-${new Date().toISOString().slice(0, 10)}.md`, md, 'text/markdown');
@@ -1519,7 +1468,7 @@
           try {
             const parsed = JSON.parse(await file.text());
             if (parsed.app !== 'PocketHUD' || !parsed.data) throw new Error('Invalid backup.');
-            state.settings = { ...defaultSettings(), ...parsed.data.settings, layout: normalizeLayout(parsed.data.settings?.layout), apiKey: state.settings.apiKey || '' };
+            state.settings = { ...defaultSettings(), ...parsed.data.settings, layout: 'accordion', apiKey: state.settings.apiKey || '' };
             state.history = parsed.data.history || [];
             state.session = normalizeSession(parsed.data.session);
             state.expandedAccordionIds.clear();
@@ -1560,7 +1509,7 @@
           }
         }
         const loaded = Storage.readJSON(STORAGE_KEYS.settings, {});
-        state.settings = { ...defaultSettings(), ...loaded, layout: normalizeLayout(loaded.layout) };
+        state.settings = { ...defaultSettings(), ...loaded, layout: 'accordion' };
         state.history = Storage.readJSON(STORAGE_KEYS.history, []);
         state.session = normalizeSession(Storage.readJSON(STORAGE_KEYS.session, null));
         bindEvents();
