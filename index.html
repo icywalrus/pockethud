@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6.4.10</title>
+  <title>PocketHUD v6.4.11</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -239,7 +239,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.4.10</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.4.11</span>
             </div>
             <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
@@ -718,6 +718,12 @@
       historyData = loadJSON(STORAGE_KEYS.history, historyData);
       currentSession = loadJSON(STORAGE_KEYS.session, currentSession);
       currentSession.cards = (currentSession.cards || []).filter((c) => !c.deletedPlaceholder);
+      currentSession.dismissedTranscriptIndices = Array.isArray(currentSession.dismissedTranscriptIndices)
+        ? currentSession.dismissedTranscriptIndices
+        : [];
+      currentSession.dismissedQueries = Array.isArray(currentSession.dismissedQueries)
+        ? currentSession.dismissedQueries
+        : [];
       applySettingsUI();
       const el = document.getElementById('storageStatus');
       if (el) el.textContent = 'Storage active: browser storage with an IndexedDB recovery mirror. Keep regular exported backups too.';
@@ -732,7 +738,56 @@
         transcript: [],
         cards: [],
         recap: null,
+        dismissedTranscriptIndices: [],
+        dismissedQueries: [],
       };
+    }
+
+    function normalizeMatchText(s) {
+      return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    }
+
+    function getDismissedLineSet() {
+      const set = new Set();
+      for (const idx of currentSession.dismissedTranscriptIndices || []) {
+        set.add(`idx:${idx}`);
+      }
+      for (const q of currentSession.dismissedQueries || []) {
+        set.add(`q:${normalizeMatchText(q)}`);
+      }
+      for (const c of currentSession.cards || []) {
+        if (c.deletedPlaceholder) {
+          if (typeof c.sourceLineIndex === 'number' && c.sourceLineIndex >= 0) set.add(`idx:${c.sourceLineIndex}`);
+          if (c.query) set.add(`q:${normalizeMatchText(c.query)}`);
+          if (c.title) set.add(`q:${normalizeMatchText(c.title)}`);
+        }
+      }
+      return set;
+    }
+
+    function isTranscriptLineDeleted(line, idx) {
+      const dismissed = getDismissedLineSet();
+      if (dismissed.has(`idx:${idx}`)) return true;
+      const norm = normalizeMatchText(line && line.text);
+      return norm ? dismissed.has(`q:${norm}`) : false;
+    }
+
+    function getVisibleTranscriptEntries(session = currentSession) {
+      return (session.transcript || [])
+        .map((line, idx) => ({ line, idx }))
+        .filter(({ line, idx }) => !isTranscriptLineDeleted(line, idx));
+    }
+
+    function scrubRecapForCard(card) {
+      if (!Array.isArray(currentSession.recap) || !currentSession.recap.length || !card) return;
+      const needles = [card.title, card.query, card.verdict]
+        .map(normalizeMatchText)
+        .filter((s) => s.length >= 4);
+      if (!needles.length) return;
+      currentSession.recap = currentSession.recap.filter((entry) => {
+        const norm = normalizeMatchText(entry);
+        return !needles.some((n) => norm.includes(n));
+      });
     }
 
     function getActiveCards(session = currentSession) {
@@ -1070,6 +1125,7 @@
       const clean = String(text || '').trim();
       if (!clean) return;
       const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const lineIndex = currentSession.transcript.length;
       currentSession.transcript.push({ time, text: clean });
       persistSession();
       document.getElementById('transcriptTicker').innerHTML = highlightTriggers(clean);
@@ -1080,12 +1136,12 @@
       const match = detectTrigger(clean);
       const elapsed = (Date.now() - lastTriggerAt) / 1000;
       if (match && elapsed >= settings.cooldown) {
-        triggerLookup(clean, match.category, match.phrase);
+        triggerLookup(clean, match.category, match.phrase, { sourceLineIndex: lineIndex });
       }
     }
 
     function getRecentContext(limit = 4) {
-      return currentSession.transcript.slice(-limit).map((l) => l.text).join(' ');
+      return getVisibleTranscriptEntries().slice(-limit).map((x) => x.line.text).join(' ');
     }
 
     async function fetchWithTimeout(url, options = {}, timeoutMs = 30000) {
@@ -1450,10 +1506,33 @@
 
       pendingDeletedCards.set(cardId, { card: removedCard, index: idx });
 
+      currentSession.dismissedTranscriptIndices = Array.isArray(currentSession.dismissedTranscriptIndices)
+        ? currentSession.dismissedTranscriptIndices
+        : [];
+      currentSession.dismissedQueries = Array.isArray(currentSession.dismissedQueries)
+        ? currentSession.dismissedQueries
+        : [];
+
+      if (typeof removedCard.sourceLineIndex === 'number' && removedCard.sourceLineIndex >= 0) {
+        if (!currentSession.dismissedTranscriptIndices.includes(removedCard.sourceLineIndex)) {
+          currentSession.dismissedTranscriptIndices.push(removedCard.sourceLineIndex);
+        }
+      }
+      for (const candidate of [removedCard.query, removedCard.title]) {
+        const norm = normalizeMatchText(candidate);
+        if (norm && !currentSession.dismissedQueries.includes(norm)) {
+          currentSession.dismissedQueries.push(norm);
+        }
+      }
+
+      scrubRecapForCard(removedCard);
+
       currentSession.cards.splice(idx, 0, {
         id: cardId,
         deletedPlaceholder: true,
         title: removedCard.title || removedCard.query || 'Card',
+        query: removedCard.query || '',
+        sourceLineIndex: removedCard.sourceLineIndex,
         time: removedCard.time || '',
         parentCardId: removedCard.parentCardId || null,
         chainStep: removedCard.chainStep || 1,
@@ -1503,10 +1582,19 @@
       if (!pending) {
         if (placeholderIdx !== -1) currentSession.cards.splice(placeholderIdx, 1);
       } else {
+        const card = pending.card;
+        if (typeof card.sourceLineIndex === 'number') {
+          currentSession.dismissedTranscriptIndices = (currentSession.dismissedTranscriptIndices || [])
+            .filter((i) => i !== card.sourceLineIndex);
+        }
+        const dismissedMatches = new Set([card.query, card.title].map(normalizeMatchText).filter(Boolean));
+        currentSession.dismissedQueries = (currentSession.dismissedQueries || [])
+          .filter((q) => !dismissedMatches.has(normalizeMatchText(q)));
+
         const targetIdx = placeholderIdx !== -1
           ? placeholderIdx
           : Math.min(pending.index, currentSession.cards.length);
-        currentSession.cards.splice(targetIdx, 0, pending.card);
+        currentSession.cards.splice(targetIdx, 0, card);
         flashCardReady(cardId);
       }
 
@@ -1578,7 +1666,7 @@
     }
 
     async function triggerLookup(query, category = 'explain', phrase = 'manual', options = {}) {
-      const { parentCard = null, bypassCooldown = false } = options;
+      const { parentCard = null, bypassCooldown = false, sourceLineIndex = -1 } = options;
       if (!bypassCooldown) startCooldownTimer();
 
       const cardId = 'card_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
@@ -1590,6 +1678,7 @@
         category,
         phrase,
         query,
+        sourceLineIndex,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         expandedOpen: false,
         edited: false,
@@ -1836,30 +1925,33 @@
 
     function renderSplitTranscript() {
       const feed = document.getElementById('splitTranscriptFeed');
-      if (!currentSession.transcript.length) {
+      const visible = getVisibleTranscriptEntries();
+      if (!visible.length) {
         feed.innerHTML = '<p>No lines yet.</p>';
         return;
       }
-      feed.innerHTML = currentSession.transcript.slice(-20).map((l) => (
-        `<p><span class="font-mono text-[11px] hud-muted mr-1.5">${escapeHtml(l.time)}</span>${highlightTriggers(l.text)}</p>`
+      feed.innerHTML = visible.slice(-20).map(({ line }) => (
+        `<p><span class="font-mono text-[11px] hud-muted mr-1.5">${escapeHtml(line.time)}</span>${highlightTriggers(line.text)}</p>`
       )).join('');
       feed.scrollTop = feed.scrollHeight;
     }
 
     function updateSessionMeta() {
+      const lineCount = getVisibleTranscriptEntries(currentSession).length;
       const cardCount = getActiveCardCount(currentSession);
       document.getElementById('sessionMeta').textContent =
-        `${currentSession.transcript.length} lines • ${cardCount} cards`;
+        `${lineCount} lines • ${cardCount} cards`;
     }
 
     function renderTranscriptTab() {
       updateSessionMeta();
+      const visibleLines = getVisibleTranscriptEntries(currentSession);
       const list = document.getElementById('fullTranscriptList');
-      if (!currentSession.transcript.length) {
+      if (!visibleLines.length) {
         list.innerHTML = '<p class="hud-muted text-center py-4">No transcript lines.</p>';
       } else {
-        list.innerHTML = currentSession.transcript.map((l) => (
-          `<div class="p-2 rounded-xl hud-surface border break-words min-w-0"><span class="font-mono text-[11px] hud-muted mr-2">${escapeHtml(l.time)}</span>${highlightTriggers(l.text)}</div>`
+        list.innerHTML = visibleLines.map(({ line }) => (
+          `<div class="p-2 rounded-xl hud-surface border break-words min-w-0"><span class="font-mono text-[11px] hud-muted mr-2">${escapeHtml(line.time)}</span>${highlightTriggers(line.text)}</div>`
         )).join('');
       }
 
@@ -1899,8 +1991,12 @@
 
     async function generateShowNotes() {
       const activeCards = getActiveCards(currentSession);
-      if (!currentSession.transcript.length && !activeCards.length) {
-        showToast('No transcript or cards to summarize.', 'error');
+      const visibleLines = getVisibleTranscriptEntries(currentSession);
+      if (!visibleLines.length && !activeCards.length) {
+        currentSession.recap = [];
+        persistSession();
+        renderShowNotesBox();
+        showToast('No active transcript or cards to summarize.', 'error');
         return;
       }
       const btn = document.getElementById('recapBtn');
@@ -1910,19 +2006,28 @@
         const apiKey = (settings.apiKey || '').trim();
         if (!apiKey) {
           currentSession.recap = [
-            `Transcript lines: ${currentSession.transcript.length}`,
+            `Active transcript lines: ${visibleLines.length}`,
             `Active cards: ${activeCards.length}`,
             ...activeCards.slice(0, 3).map((c) => `${c.verdict}: ${c.title}`),
           ];
           showToast('Generated local recap (no API key set).', 'info');
         } else {
           const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
-          const bodyText = currentSession.transcript.map((l) => l.text).join('\n');
+          const bodyText = visibleLines.map(({ line }) => line.text).join('\n');
+          const activeCardSummary = activeCards
+            .map((c) => `- ${c.title || c.query}: ${(c.bullets || []).join('; ')}`)
+            .join('\n');
+          const prompt = [
+            'Summarize ONLY the remaining active notes below into 5 concise bullet points. Do NOT mention deleted topics.',
+            bodyText ? `Transcript:\n${bodyText}` : '',
+            activeCardSummary ? `Active Cards:\n${activeCardSummary}` : '',
+          ].filter(Boolean).join('\n\n');
+
           const res = await fetchWithTimeout(endpoint, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              contents: [{ parts: [{ text: `Summarize into 5 concise bullet points:\n${bodyText}` }] }],
+              contents: [{ parts: [{ text: prompt }] }],
             }),
           });
           const rawText = await res.text();
@@ -1950,11 +2055,12 @@
 
     function buildNotesExportText() {
       const activeCards = getActiveCards(currentSession);
+      const visibleLines = getVisibleTranscriptEntries(currentSession);
       return [
-        `PocketHUD v6.4.10 — ${currentSession.dateStr}`,
+        `PocketHUD v6.4.11 — ${currentSession.dateStr}`,
         '',
         'TRANSCRIPT',
-        ...currentSession.transcript.map((l) => `[${l.time}] ${l.text}`),
+        ...visibleLines.map(({ line }) => `[${line.time}] ${line.text}`),
         '',
         'ACTIVE CARD NOTES',
         ...activeCards.map((c) => {
@@ -2071,7 +2177,7 @@
 
     function buildBackupPayload() {
       return {
-        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.4.10',
+        app: 'PocketHUD', schemaVersion: 1, appVersion: '6.4.11',
         exportedAt: new Date().toISOString(),
         data: {
           settings: { ...settings, apiKey: '' },
@@ -2096,7 +2202,7 @@
     }
     function exportBackupMarkdown() {
       const lines = ['# PocketHUD Backup', '', `Exported: ${new Date().toLocaleString()}`, '', '## Current session', ''];
-      lines.push(...(currentSession.transcript || []).map(x => `- **${x.time || ''}** ${x.text || ''}`));
+      lines.push(...getVisibleTranscriptEntries(currentSession).map(({ line }) => `- **${line.time || ''}** ${line.text || ''}`));
       lines.push('', '## Cards', '');
       for (const c of getActiveCards(currentSession)) {
         const chainLine = c.parentCardId ? `_Follow-up #${c.chainStep || 2} to: ${c.parentTitle}_\n` : '';
@@ -2127,7 +2233,7 @@
     async function runDiagnostics() {
       const out = document.getElementById('diagnosticsOutput');
       const checks = [
-        `App: PocketHUD 6.4.10`,
+        `App: PocketHUD 6.4.11`,
         `Browser: ${navigator.userAgent}`,
         `Online: ${navigator.onLine ? 'Yes' : 'No'}`,
         `Secure context: ${window.isSecureContext ? 'Yes' : 'No (microphone/PWA features may be limited)'}`,
@@ -2257,7 +2363,7 @@
 
       document.getElementById('copyTranscriptBtn').addEventListener('click', () => {
         const txt = buildNotesExportText();
-        if (!currentSession.transcript.length && !getActiveCardCount(currentSession)) return showToast('Nothing to copy.', 'error');
+        if (!getVisibleTranscriptEntries(currentSession).length && !getActiveCardCount(currentSession)) return showToast('Nothing to copy.', 'error');
         copyTextFallback(txt);
       });
       document.getElementById('exportTranscriptBtn').addEventListener('click', exportTranscriptTxt);
@@ -2316,9 +2422,10 @@
         if (!val) return;
         manualModal.classList.add('hidden');
         input.value = '';
+        const lineIndex = currentSession.transcript.length;
         ingestTranscriptLine(val);
         const match = detectTrigger(val);
-        triggerLookup(val, match ? match.category : 'explain', match ? match.phrase : 'ask');
+        triggerLookup(val, match ? match.category : 'explain', match ? match.phrase : 'ask', { sourceLineIndex: lineIndex });
       });
 
       const settingsModal = document.getElementById('settingsModal');
