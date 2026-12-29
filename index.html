@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6.5.2</title>
+  <title>PocketHUD v6.5.3</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -213,7 +213,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.5.2</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.5.3</span>
             </div>
             <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
@@ -501,7 +501,7 @@
 
   <script>
     const PocketHUD = (() => {
-      const VERSION = '6.5.2';
+      const VERSION = '6.5.3';
       const STORAGE_KEYS = {
         settings: 'pockethud_v5_settings',
         history: 'pockethud_v5_history',
@@ -591,6 +591,8 @@
         cards: [],
         dismissedLineIds: [],
         recap: null,
+        recapUpdatedAt: '',
+        recapStale: false,
       });
 
       const normalizeSession = (raw) => {
@@ -614,6 +616,8 @@
           cards,
           dismissedLineIds: [...dismissedSet],
           recap: Array.isArray(s.recap) ? s.recap : null,
+          recapUpdatedAt: s.recapUpdatedAt || '',
+          recapStale: Boolean(s.recapStale),
         };
       };
 
@@ -637,6 +641,11 @@
           return state.session.transcript.filter((l) => !dismissed.has(l.id));
         },
         activeCards: () => state.session.cards.filter((c) => !c.loading),
+        markRecapStale: () => {
+          if (Array.isArray(state.session.recap) && state.session.recap.length) {
+            state.session.recapStale = true;
+          }
+        },
         persist: () => Storage.writeJSON(STORAGE_KEYS.session, state.session, (err) => UI.toast('Could not save locally: ' + err.message, 'error')),
         syncHistory: (notify = false) => {
           const clean = { ...state.session, cards: SessionView.activeCards() };
@@ -673,6 +682,7 @@
           if (Array.isArray(state.session.recap)) {
             const needles = [card.title, card.query, card.verdict].map(normText).filter((s) => s.length >= 4);
             state.session.recap = state.session.recap.filter((r) => !needles.some((n) => normText(r).includes(n)));
+            SessionView.markRecapStale();
           }
 
           const timer = setTimeout(() => state.undoQueue.delete(cardId), 7000);
@@ -864,23 +874,43 @@
         },
         summarize: async (lines, cards) => {
           const apiKey = (state.settings.apiKey || '').trim();
+          const stamp = new Date().toISOString();
           if (!apiKey) {
-            return [`Active transcript lines: ${lines.length}`, `Active cards: ${cards.length}`, ...cards.slice(0, 3).map((c) => `${c.verdict}: ${c.title}`)];
+            return [`Active transcript lines: ${lines.length}`, `Active cards: ${cards.length}`, ...cards.slice(0, 4).map((c) => `${c.verdict}: ${c.title}`)];
           }
           const prompt = [
-            'Summarize ONLY the remaining active notes into up to 5 concise bullets. Do NOT mention deleted topics.',
+            `Summarize ONLY the current active notes (${cards.length} cards, ${lines.length} lines) into up to 6 concise bullets. Include every newer topic or follow-up card. Do NOT mention deleted topics.`,
+            `Request nonce: ${stamp}`,
             lines.length ? 'Transcript:\n' + lines.map((l) => l.text).join('\n') : '',
-            cards.length ? 'Active Cards:\n' + cards.map((c) => `- ${c.title}: ${(c.bullets || []).join('; ')}`).join('\n') : '',
+            cards.length ? 'Active Cards:\n' + cards.map((c) => `- ${c.parentCardId ? '[Follow-up] ' : ''}${c.title} (${c.verdict || ''}): ${(c.bullets || []).join('; ')}`).join('\n') : '',
           ].filter(Boolean).join('\n\n');
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-          });
-          const raw = await res.text();
-          if (!res.ok) throw new Error(`HTTP ${res.status}: ${Gemini.parseError(raw)}`);
-          const txt = JSON.parse(raw)?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          return txt.split('\n').map((s) => s.replace(/^[-*•\d.)\s]+/, '').trim()).filter(Boolean).slice(0, 6);
+
+          for (const model of ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite']) {
+            const ctrl = new AbortController();
+            const t = setTimeout(() => ctrl.abort(), 25000);
+            try {
+              const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                signal: ctrl.signal,
+                body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+              });
+              clearTimeout(t);
+              const raw = await res.text();
+              if (!res.ok) {
+                if ((res.status === 503 || res.status === 429) && model === 'gemini-3.5-flash-lite') continue;
+                throw new Error(`HTTP ${res.status}: ${Gemini.parseError(raw)}`);
+              }
+              const txt = JSON.parse(raw)?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+              const bullets = txt.split('\n').map((s) => s.replace(/^[-*•\d.)\s]+/, '').trim()).filter(Boolean).slice(0, 6);
+              if (bullets.length) return bullets;
+              throw new Error('Empty summary returned.');
+            } catch (err) {
+              clearTimeout(t);
+              if (model === 'gemini-3.5-flash-lite') continue;
+              throw err;
+            }
+          }
         },
       };
 
@@ -987,7 +1017,13 @@
           const box = document.getElementById('showNotesBox');
           if (state.session.recap?.length) {
             box.classList.remove('hidden');
-            box.innerHTML = `<div class="font-bold accent-text">Show Notes</div><ul class="space-y-1 hud-text">${state.session.recap.map((r) => `<li>• ${escapeHtml(r)}</li>`).join('')}</ul>`;
+            const staleBadge = state.session.recapStale
+              ? '<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 border border-amber-500/30">Out of date — regenerate</span>'
+              : '';
+            const stamp = state.session.recapUpdatedAt
+              ? `<span class="text-[11px] font-mono hud-muted">${escapeHtml(state.session.recapUpdatedAt)}</span>`
+              : '';
+            box.innerHTML = `<div class="flex items-center justify-between gap-2 flex-wrap"><span class="font-bold accent-text">Show Notes</span><div class="flex items-center gap-2">${staleBadge}${stamp}</div></div><ul class="space-y-1 hud-text">${state.session.recap.map((r) => `<li>• ${escapeHtml(r)}</li>`).join('')}</ul>`;
           } else {
             box.classList.add('hidden');
             box.innerHTML = '';
@@ -1051,6 +1087,7 @@
           chainStep: parentCard ? (parentCard.chainStep || 1) + 1 : 1,
         };
         state.session.cards.unshift(pending);
+        SessionView.markRecapStale();
         SessionView.persist();
         UI.renderCards();
         const ctx = SessionView.activeLines().slice(-4).map((l) => l.text).join(' ');
@@ -1059,6 +1096,7 @@
         if (idx !== -1) state.session.cards[idx] = { ...pending, loading: false, ...res };
         state.justReadyCardId = id;
         setTimeout(() => { if (state.justReadyCardId === id) state.justReadyCardId = null; }, 450);
+        SessionView.markRecapStale();
         SessionView.persist();
         SessionView.syncHistory(false);
         UI.renderAll();
@@ -1232,6 +1270,7 @@
           UI.renderCards();
           const res = await Gemini.lookup(val, Triggers.detect(val)?.category || 'explain', '', null);
           state.session.cards[idx] = { ...state.session.cards[idx], loading: false, ...res };
+          SessionView.markRecapStale();
           SessionView.persist(); SessionView.syncHistory(false); UI.renderAll();
         });
 
@@ -1251,11 +1290,14 @@
         document.getElementById('recapBtn').addEventListener('click', async () => {
           const lines = SessionView.activeLines();
           const cards = SessionView.activeCards();
-          if (!lines.length && !cards.length) { state.session.recap = []; SessionView.persist(); UI.renderNotes(); return UI.toast('No active notes to summarize.', 'error'); }
+          if (!lines.length && !cards.length) { state.session.recap = []; state.session.recapUpdatedAt = ''; state.session.recapStale = false; SessionView.persist(); UI.renderNotes(); return UI.toast('No active notes to summarize.', 'error'); }
           const btn = document.getElementById('recapBtn'); btn.disabled = true; btn.textContent = 'Generating...';
           try {
             state.session.recap = await Gemini.summarize(lines, cards);
-            SessionView.persist(); SessionView.syncHistory(false); UI.renderNotes(); UI.toast('Show notes updated.', 'success');
+            state.session.recapUpdatedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            state.session.recapStale = false;
+            SessionView.persist(); SessionView.syncHistory(false); UI.renderNotes();
+            UI.toast(`Show notes updated (${cards.length} active cards).`, 'success');
           } catch (err) { UI.toast(`Show Notes error: ${err.message}`, 'error'); }
           finally { btn.disabled = false; btn.textContent = 'Generate Show Notes'; }
         });
