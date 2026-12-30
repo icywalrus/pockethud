@@ -313,7 +313,7 @@
 
         <button id="recapBtn" type="button" class="w-full py-2.5 px-4 rounded-2xl accent-bg font-bold text-xs active:scale-[0.98] transition">Generate Show Notes</button>
 
-        <div id="showNotesBox" class="hidden p-3.5 rounded-2xl hud-surface border space-y-2 text-xs break-words notes-scroll"></div>
+        <div id="showNotesBox" class="hidden p-3.5 rounded-2xl hud-surface border space-y-3 text-xs break-words notes-scroll"></div>
       </div>
 
       <div class="hud-card rounded-3xl p-4 space-y-2.5 min-w-0">
@@ -528,6 +528,79 @@
       const normText = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
       const makeId = (prefix) => `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
+      const RecapFormat = {
+        normalize: (raw) => {
+          if (!Array.isArray(raw)) return null;
+          const out = [];
+          let totalBullets = 0;
+          for (const item of raw) {
+            if (totalBullets >= SHOW_NOTES_MAX_BULLETS) break;
+            if (typeof item === 'string') {
+              const text = item.trim();
+              if (!text) continue;
+              out.push({ topic: '', bullets: [text] });
+              totalBullets += 1;
+            } else if (item && typeof item === 'object') {
+              const topic = String(item.topic || '').trim().slice(0, 48);
+              const bullets = (Array.isArray(item.bullets) ? item.bullets : [])
+                .map((b) => String(b || '').trim())
+                .filter(Boolean)
+                .slice(0, SHOW_NOTES_MAX_BULLETS - totalBullets);
+              if (bullets.length) {
+                out.push({ topic: bullets.length > 1 ? topic : '', bullets });
+                totalBullets += bullets.length;
+              }
+            }
+          }
+          return out.length ? out : null;
+        },
+        countBullets: (recap) => (Array.isArray(recap) ? recap : []).reduce((sum, g) => sum + (Array.isArray(g?.bullets) ? g.bullets.length : 0), 0),
+        parseText: (txt) => {
+          const lines = String(txt || '').split('\n').map((l) => l.trim()).filter(Boolean);
+          const groups = [];
+          let current = null;
+          let totalBullets = 0;
+          for (const rawLine of lines) {
+            if (totalBullets >= SHOW_NOTES_MAX_BULLETS) break;
+            const topicMatch = rawLine.match(/^(?:TOPIC|SUBJECT)\s*:\s*(.+)$/i);
+            if (topicMatch) {
+              const topic = topicMatch[1].replace(/[*#]+/g, '').trim().slice(0, 48);
+              current = { topic, bullets: [] };
+              groups.push(current);
+              continue;
+            }
+            const bulletMatch = rawLine.match(/^(?:[-*•]+|\d+[.)])\s*(.+)$/);
+            const text = (bulletMatch ? bulletMatch[1] : rawLine).trim();
+            if (!text || Gemini.isPreambleLine(text)) continue;
+            if (!current) {
+              current = { topic: '', bullets: [] };
+              groups.push(current);
+            }
+            current.bullets.push(text);
+            totalBullets += 1;
+          }
+          return groups
+            .filter((g) => g.bullets.length)
+            .map((g) => ({ topic: g.bullets.length > 1 ? g.topic : '', bullets: g.bullets }));
+        },
+        toMarkdownLines: (recap) => {
+          const out = [];
+          for (const g of RecapFormat.normalize(recap) || []) {
+            if (g.topic) out.push(`#### ${g.topic}`);
+            for (const b of g.bullets) out.push(`- ${b}`);
+          }
+          return out;
+        },
+        toPlainTextLines: (recap) => {
+          const out = [];
+          for (const g of RecapFormat.normalize(recap) || []) {
+            if (g.topic) out.push(`[${g.topic}]`);
+            for (const b of g.bullets) out.push(`- ${b}`);
+          }
+          return out;
+        },
+      };
+
       const Storage = (() => {
         let dbPromise;
         const openDB = () => {
@@ -623,7 +696,7 @@
           transcript,
           cards,
           dismissedLineIds: [...dismissedSet],
-          recap: Array.isArray(s.recap) ? s.recap.slice(0, SHOW_NOTES_MAX_BULLETS) : null,
+          recap: RecapFormat.normalize(s.recap),
           recapUpdatedAt: s.recapUpdatedAt || '',
           recapStale: Boolean(s.recapStale),
         };
@@ -657,7 +730,7 @@
           return state.expandedAccordionIds.has(cardId);
         },
         markRecapStale: () => {
-          if (Array.isArray(state.session.recap) && state.session.recap.length) {
+          if (RecapFormat.countBullets(state.session.recap) > 0) {
             state.session.recapStale = true;
           }
         },
@@ -698,7 +771,14 @@
 
           if (Array.isArray(state.session.recap)) {
             const needles = [card.title, card.query, card.verdict].map(normText).filter((s) => s.length >= 4);
-            state.session.recap = state.session.recap.filter((r) => !needles.some((n) => normText(r).includes(n)));
+            const filtered = state.session.recap
+              .map((g) => ({
+                topic: g.topic || '',
+                bullets: (g.bullets || []).filter((r) => !needles.some((n) => normText(r).includes(n))),
+              }))
+              .filter((g) => g.bullets.length > 0)
+              .map((g) => ({ topic: g.bullets.length > 1 ? g.topic : '', bullets: g.bullets }));
+            state.session.recap = filtered.length ? filtered : null;
             SessionView.markRecapStale();
           }
 
@@ -936,15 +1016,19 @@
           const apiKey = (state.settings.apiKey || '').trim();
           const stamp = new Date().toISOString();
           if (!apiKey) {
-            return cards.slice(0, SHOW_NOTES_MAX_BULLETS).map((c) => `${c.title}: ${c.verdict || (c.bullets || []).join(' • ')}`);
+            return cards.slice(0, SHOW_NOTES_MAX_BULLETS).map((c) => ({
+              topic: '',
+              bullets: [`${c.title}: ${c.verdict || (c.bullets || []).join(' • ')}`],
+            }));
           }
           const prompt = [
-            `Distill ONLY the current active cards and follow-ups (${cards.length} cards, ${lines.length} transcript lines) into clean, note-taking bullets (at most ${SHOW_NOTES_MAX_BULLETS} bullets).`,
-            'Smart grouping rules:',
-            '- Group related cards, follow-ups, and overlapping details into a single concise bullet whenever they belong to the same topic or entity.',
+            `Distill ONLY the current active cards and follow-ups (${cards.length} cards, ${lines.length} transcript lines) into clean, note-taking bullets (at most ${SHOW_NOTES_MAX_BULLETS} bullets total).`,
+            'Smart grouping & topic labeling rules:',
+            '- Group related cards, follow-ups, and overlapping details into the same topic whenever they belong to the same subject or theme.',
             '- Merge agreements, clarifications, and caveats rather than repeating the same point across separate bullets.',
-            '- Add extra bullets ONLY when they convey genuinely distinct facts, comparisons, caveats, or takeaways.',
-            '- Output ONLY bullet lines starting with "- ". NO intro sentence, NO title line, NO outro, NO code fences.',
+            '- When 2 or more bullets share a clear topic, precede that group with a very short subject line formatted as "TOPIC: <1-3 word phrase>" (e.g., "TOPIC: Heat Pumps", "TOPIC: Tax Rules").',
+            '- Do NOT add a TOPIC line for standalone/ungrouped single bullets.',
+            '- Output ONLY "TOPIC: ..." lines and "- <bullet>" lines. NO intro sentence, NO outro, NO code fences.',
             `Request nonce: ${stamp}`,
             cards.length ? 'Active Cards:\n' + cards.map((c) => `- ${c.parentCardId ? `[Chain #${c.chainStep || 2} -> ${c.parentTitle || ''}] ` : ''}${c.title} (${c.verdict || ''}): ${(c.bullets || []).join('; ')}`).join('\n') : '',
             lines.length ? 'Transcript context:\n' + lines.slice(-30).map((l) => l.text).join('\n') : '',
@@ -953,12 +1037,8 @@
           const call = await Gemini.callModels(apiKey, { contents: [{ parts: [{ text: prompt }] }] });
           if (!call.ok) throw new Error(call.detail);
           const txt = JSON.parse(call.raw)?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          const bullets = txt
-            .split('\n')
-            .map((s) => s.replace(/^\s*(?:[-*•]+|\d+[.)])\s*/, '').trim())
-            .filter((line) => line && !Gemini.isPreambleLine(line))
-            .slice(0, SHOW_NOTES_MAX_BULLETS);
-          if (bullets.length) return bullets;
+          const groups = RecapFormat.parseText(txt);
+          if (groups.length) return groups;
           throw new Error('Empty summary returned.');
         },
       };
@@ -1102,7 +1182,8 @@
         renderNotes: () => {
           const lines = SessionView.activeLines();
           const cards = SessionView.activeCards();
-          const recapCount = Array.isArray(state.session.recap) ? state.session.recap.length : 0;
+          const recapGroups = RecapFormat.normalize(state.session.recap) || [];
+          const recapCount = RecapFormat.countBullets(recapGroups);
           document.getElementById('sessionMeta').textContent = `${lines.length} lines • ${cards.length} cards • ${recapCount}/${SHOW_NOTES_MAX_BULLETS} bullets`;
           const box = document.getElementById('showNotesBox');
           if (recapCount) {
@@ -1113,7 +1194,14 @@
             const stamp = state.session.recapUpdatedAt
               ? `<span class="text-[11px] font-mono hud-muted">${escapeHtml(state.session.recapUpdatedAt)}</span>`
               : '';
-            box.innerHTML = `<div class="flex items-center justify-between gap-2 flex-wrap pb-1.5 border-b hud-border"><span class="text-[11px] font-extrabold uppercase tracking-wide accent-text">${recapCount} Grouped Notes</span><div class="flex items-center gap-2">${staleBadge}${stamp}</div></div><ul class="space-y-1.5 hud-text">${state.session.recap.map((r) => `<li class="flex items-start gap-2"><span class="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style="background:var(--accent)"></span><span>${escapeHtml(r)}</span></li>`).join('')}</ul>`;
+            const groupsHtml = recapGroups.map((g) => {
+              const header = g.topic
+                ? `<div class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded-full accent-soft border mb-1.5">${escapeHtml(g.topic)}</div>`
+                : '';
+              const bulletsHtml = `<ul class="space-y-1.5 hud-text">${g.bullets.map((r) => `<li class="flex items-start gap-2"><span class="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style="background:var(--accent)"></span><span>${escapeHtml(r)}</span></li>`).join('')}</ul>`;
+              return `<div class="${g.topic ? 'pt-1' : ''}">${header}${bulletsHtml}</div>`;
+            }).join('');
+            box.innerHTML = `<div class="flex items-center justify-between gap-2 flex-wrap pb-1.5 border-b hud-border"><span class="text-[11px] font-extrabold uppercase tracking-wide accent-text">${recapCount} Grouped Notes</span><div class="flex items-center gap-2">${staleBadge}${stamp}</div></div><div class="space-y-3">${groupsHtml}</div>`;
           } else {
             box.classList.add('hidden');
             box.innerHTML = '';
@@ -1142,7 +1230,7 @@
         `PocketHUD v${VERSION} — ${state.session.dateStr}`,
         '',
         'SHOW NOTES',
-        ...(state.session.recap || []).map((r) => `- ${r}`),
+        ...RecapFormat.toPlainTextLines(state.session.recap),
       ].join('\n');
 
       const downloadFile = (name, content, mime) => {
@@ -1430,14 +1518,15 @@
         document.getElementById('recapBtn').addEventListener('click', async () => {
           const lines = SessionView.activeLines();
           const cards = SessionView.activeCards();
-          if (!lines.length && !cards.length) { state.session.recap = []; state.session.recapUpdatedAt = ''; state.session.recapStale = false; SessionView.persist(); UI.renderNotes(); return UI.toast('No active notes to summarize.', 'error'); }
+          if (!lines.length && !cards.length) { state.session.recap = null; state.session.recapUpdatedAt = ''; state.session.recapStale = false; SessionView.persist(); UI.renderNotes(); return UI.toast('No active notes to summarize.', 'error'); }
           const btn = document.getElementById('recapBtn'); btn.disabled = true; btn.textContent = 'Generating...';
           try {
             state.session.recap = await Gemini.summarize(lines, cards);
             state.session.recapUpdatedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             state.session.recapStale = false;
             SessionView.persist(); SessionView.syncHistory(false); UI.renderNotes();
-            UI.toast(`Show notes updated (${state.session.recap.length} grouped bullets).`, 'success');
+            const count = RecapFormat.countBullets(state.session.recap);
+            UI.toast(`Show notes updated (${count} grouped bullets).`, 'success');
           } catch (err) { UI.toast(`Show Notes error: ${err.message}`, 'error'); }
           finally { btn.disabled = false; btn.textContent = 'Generate Show Notes'; }
         });
@@ -1502,7 +1591,7 @@
 
         document.getElementById('exportJsonBtn').addEventListener('click', () => downloadFile(`pockethud-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ app: 'PocketHUD', schemaVersion: 1, appVersion: VERSION, exportedAt: new Date().toISOString(), data: { settings: { ...state.settings, layout: 'accordion', apiKey: '' }, history: state.history, session: { ...state.session, cards: SessionView.activeCards() } } }, null, 2), 'application/json'));
         document.getElementById('exportMarkdownBtn').addEventListener('click', () => {
-          const md = ['# PocketHUD Backup', '', ...(state.session.recap || []).map((r) => `- ${r}`), '', ...SessionView.activeCards().flatMap((c) => [`### ${c.title}`, `**${c.verdict || ''}**`, ...(c.bullets || []).map((b) => `- ${b}`), ''])].join('\n');
+          const md = ['# PocketHUD Backup', '', ...RecapFormat.toMarkdownLines(state.session.recap), '', ...SessionView.activeCards().flatMap((c) => [`### ${c.title}`, `**${c.verdict || ''}**`, ...(c.bullets || []).map((b) => `- ${b}`), ''])].join('\n');
           downloadFile(`pockethud-backup-${new Date().toISOString().slice(0, 10)}.md`, md, 'text/markdown');
         });
         document.getElementById('importJsonInput').addEventListener('change', async (e) => {
