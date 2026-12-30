@@ -41,6 +41,7 @@
       --accent-soft: rgba(14, 165, 233, 0.14);
       --accent-border: rgba(14, 165, 233, 0.35);
       --accent-ink: #ffffff;
+      --accent-shadow: rgba(14, 165, 233, 0.28);
       --shadow-card: 0 10px 28px -14px rgba(15, 23, 42, 0.16);
       --base-font: 16px;
     }
@@ -78,10 +79,58 @@
       --shadow-card: 0 12px 30px -14px rgba(0, 0, 0, 0.5);
     }
 
-    body[data-accent="sky"] { --accent: #0ea5e9; --accent-soft: rgba(14, 165, 233, 0.14); --accent-border: rgba(14, 165, 233, 0.35); --accent-ink: #ffffff; }
-    body[data-accent="coral"] { --accent: #f43f5e; --accent-soft: rgba(244, 63, 94, 0.14); --accent-border: rgba(244, 63, 94, 0.35); --accent-ink: #ffffff; }
-    body[data-accent="mint"] { --accent: #10b981; --accent-soft: rgba(16, 185, 129, 0.15); --accent-border: rgba(16, 185, 129, 0.36); --accent-ink: #ffffff; }
-    body[data-accent="lavender"] { --accent: #8b5cf6; --accent-soft: rgba(139, 92, 246, 0.15); --accent-border: rgba(139, 92, 246, 0.36); --accent-ink: #ffffff; }
+    /* Solid Accents */
+    body[data-accent="sky"] {
+      --accent: #0ea5e9;
+      --accent-soft: rgba(14, 165, 233, 0.14);
+      --accent-border: rgba(14, 165, 233, 0.35);
+      --accent-ink: #ffffff;
+      --accent-shadow: rgba(14, 165, 233, 0.28);
+    }
+    body[data-accent="coral"] {
+      --accent: #f43f5e;
+      --accent-soft: rgba(244, 63, 94, 0.14);
+      --accent-border: rgba(244, 63, 94, 0.35);
+      --accent-ink: #ffffff;
+      --accent-shadow: rgba(244, 63, 94, 0.28);
+    }
+    body[data-accent="mint"] {
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.15);
+      --accent-border: rgba(16, 185, 129, 0.36);
+      --accent-ink: #ffffff;
+      --accent-shadow: rgba(16, 185, 129, 0.28);
+    }
+    body[data-accent="lavender"] {
+      --accent: #8b5cf6;
+      --accent-soft: rgba(139, 92, 246, 0.15);
+      --accent-border: rgba(139, 92, 246, 0.36);
+      --accent-ink: #ffffff;
+      --accent-shadow: rgba(139, 92, 246, 0.28);
+    }
+
+    /* Gradient Accents */
+    body[data-accent="sunset"] {
+      --accent: linear-gradient(135deg, #4f1cff 0%, #c800b8 48%, #ff4b2b 78%, #ffb300 100%);
+      --accent-soft: linear-gradient(135deg, rgba(79, 28, 255, 0.14), rgba(200, 0, 184, 0.14), rgba(255, 179, 0, 0.18));
+      --accent-border: rgba(217, 70, 239, 0.45);
+      --accent-ink: #ffffff;
+      --accent-shadow: rgba(200, 0, 184, 0.26);
+    }
+    body[data-accent="limegold"] {
+      --accent: linear-gradient(135deg, #16a34a 0%, #65a30d 52%, #facc15 100%);
+      --accent-soft: linear-gradient(135deg, rgba(22, 163, 74, 0.15), rgba(250, 204, 21, 0.18));
+      --accent-border: rgba(132, 204, 22, 0.48);
+      --accent-ink: #111827;
+      --accent-shadow: rgba(101, 163, 13, 0.26);
+    }
+    body[data-accent="graphite"] {
+      --accent: linear-gradient(135deg, #1f2937 0%, #4b5563 52%, #cbd5e1 100%);
+      --accent-soft: linear-gradient(135deg, rgba(31, 41, 55, 0.14), rgba(148, 163, 184, 0.22));
+      --accent-border: rgba(100, 116, 139, 0.45);
+      --accent-ink: #ffffff;
+      --accent-shadow: rgba(55, 65, 81, 0.28);
+    }
 
     body[data-font="large"] { --base-font: 18px; }
 
@@ -109,9 +158,47 @@
     .hud-border { border-color: var(--border-color); }
     .hud-text { color: var(--text-primary); }
     .hud-muted { color: var(--text-secondary); }
-    .accent-bg { background-color: var(--accent); color: var(--accent-ink); }
-    .accent-soft { background-color: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
-    .accent-text { color: var(--accent); }
+
+    .accent-bg {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+    .accent-soft {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--text-primary);
+    }
+    body[data-accent="sky"] .accent-soft,
+    body[data-accent="coral"] .accent-soft,
+    body[data-accent="mint"] .accent-soft,
+    body[data-accent="lavender"] .accent-soft {
+      color: var(--accent);
+    }
+    .accent-text {
+      background: var(--accent);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    body[data-accent="sky"] .accent-text,
+    body[data-accent="coral"] .accent-text,
+    body[data-accent="mint"] .accent-text,
+    body[data-accent="lavender"] .accent-text {
+      background: none;
+      color: var(--accent);
+    }
+
+    .card-bullet-dot {
+      width: 6px;
+      height: 6px;
+      margin-top: 6px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      background: var(--accent);
+    }
+    .card-bullet-dot.is-error {
+      background: #f43f5e;
+    }
 
     .hud-card.hero-card {
       min-height: 220px;
@@ -119,8 +206,9 @@
       border-width: 2px;
       border-left-width: 5px;
       border-color: var(--accent-border);
-      border-left-color: var(--accent);
-      box-shadow: 0 16px 38px -14px rgba(14, 165, 233, 0.28);
+      border-left-color: transparent;
+      border-image: none;
+      box-shadow: 0 16px 38px -14px var(--accent-shadow);
     }
     .hud-card.hero-card h3 { font-size: 0.85rem; line-height: 1.35; margin-bottom: 0; }
     .hud-card.hero-card .card-bullets { font-size: 0.875rem; line-height: 1.42; }
@@ -141,7 +229,30 @@
       border-radius: 999px;
     }
 
-    .chain-card { border-left: 4px solid var(--accent); margin-left: 8px; }
+    .chain-card {
+      position: relative;
+      border-left: 4px solid transparent;
+      margin-left: 8px;
+      background-clip: padding-box;
+    }
+    .chain-card::before {
+      content: '';
+      position: absolute;
+      top: -1px;
+      bottom: -1px;
+      left: -4px;
+      width: 4px;
+      border-radius: 24px 0 0 24px;
+      background: var(--accent);
+      pointer-events: none;
+    }
+    .hud-card.hero-card.chain-card::before {
+      top: -2px;
+      bottom: -2px;
+      left: -5px;
+      width: 5px;
+      border-radius: 24px 0 0 24px;
+    }
 
     .card-delete-btn {
       min-height: 24px !important;
@@ -199,7 +310,7 @@
       font-weight: 600;
       background: var(--bg-surface);
       border: 1px solid var(--border-color);
-      color: var(--accent);
+      color: var(--text-primary);
       text-decoration: none;
       transition: border-color 0.15s ease;
     }
@@ -215,8 +326,8 @@
       width: 18px;
       height: 18px;
       border-radius: 999px;
-      border: 2.5px solid var(--accent-soft);
-      border-top-color: var(--accent);
+      border: 2.5px solid var(--border-color);
+      border-top-color: var(--text-primary);
       animation: hudSpin 0.8s linear infinite;
       flex-shrink: 0;
     }
@@ -242,8 +353,8 @@
       width: 22px;
       height: 22px;
       border-radius: 999px;
-      background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.9), var(--accent) 58%, rgba(0, 0, 0, 0.22));
-      box-shadow: 0 0 0 3px var(--accent-soft);
+      background: var(--accent);
+      box-shadow: 0 0 0 3px var(--border-color);
       transition: all 0.2s ease;
     }
     .dex-lens.is-hearing {
@@ -266,11 +377,20 @@
       border-radius: 999px;
       font-weight: 700;
       background: var(--accent-soft);
-      color: var(--accent);
+      color: var(--text-primary);
       border: 1px solid var(--accent-border);
     }
 
-    .active-ring { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .accent-swatch {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 2px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+      flex-shrink: 0;
+    }
+
+    .active-ring { outline: 2px solid var(--text-primary); outline-offset: 2px; }
   </style>
 </head>
 <body data-theme="cloud" data-accent="sky" data-font="normal" class="min-h-screen flex flex-col overflow-x-hidden">
@@ -491,13 +611,11 @@
       </div>
 
       <div>
-        <div class="text-xs font-bold hud-muted mb-2">Accent</div>
-        <div class="flex items-center gap-3">
-          <button type="button" data-accent-val="sky" class="accent-swatch w-8 h-8 rounded-full bg-sky-500 active:scale-95 transition" title="Sky"></button>
-          <button type="button" data-accent-val="coral" class="accent-swatch w-8 h-8 rounded-full bg-rose-500 active:scale-95 transition" title="Coral"></button>
-          <button type="button" data-accent-val="mint" class="accent-swatch w-8 h-8 rounded-full bg-emerald-500 active:scale-95 transition" title="Mint"></button>
-          <button type="button" data-accent-val="lavender" class="accent-swatch w-8 h-8 rounded-full bg-violet-500 active:scale-95 transition" title="Lavender"></button>
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold hud-muted">Accent</span>
+          <span id="accentNameLabel" class="text-xs font-semibold hud-text">Sky</span>
         </div>
+        <div id="accentSwatches" class="flex flex-wrap items-center gap-2.5"></div>
       </div>
 
       <div class="hud-surface border rounded-2xl p-3 text-xs space-y-0.5">
@@ -571,6 +689,16 @@
       };
       const DB_NAME = 'pockethud_v6_recovery';
       const DB_STORE = 'snapshots';
+
+      const ACCENT_OPTIONS = [
+        { id: 'sky', label: 'Sky', swatch: '#0ea5e9' },
+        { id: 'coral', label: 'Coral', swatch: '#f43f5e' },
+        { id: 'mint', label: 'Mint', swatch: '#10b981' },
+        { id: 'lavender', label: 'Lavender', swatch: '#8b5cf6' },
+        { id: 'sunset', label: 'Sunset', swatch: 'linear-gradient(135deg, #4f1cff 0%, #c800b8 48%, #ff4b2b 78%, #ffb300 100%)' },
+        { id: 'limegold', label: 'Green → Yellow', swatch: 'linear-gradient(135deg, #16a34a 0%, #65a30d 52%, #facc15 100%)' },
+        { id: 'graphite', label: 'Gray → Silver', swatch: 'linear-gradient(135deg, #1f2937 0%, #4b5563 52%, #cbd5e1 100%)' },
+      ];
 
       const DEFAULT_TRIGGERS = {
         verify: [
@@ -746,6 +874,13 @@
         cooldown: 6, haptic: true, wakeLock: false, apiKey: '', customTriggers: [],
       });
 
+      const normalizeSettings = (raw) => {
+        const merged = { ...defaultSettings(), ...(raw && typeof raw === 'object' ? raw : {}) };
+        if (!ACCENT_OPTIONS.some((a) => a.id === merged.accent)) merged.accent = 'sky';
+        merged.layout = 'accordion';
+        return merged;
+      };
+
       const createEmptySession = () => ({
         id: makeId('sess'),
         dateStr: new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
@@ -785,9 +920,8 @@
         };
       };
 
-      const rawSettings = Storage.readJSON(STORAGE_KEYS.settings, {});
       const state = {
-        settings: { ...defaultSettings(), ...rawSettings, layout: 'accordion' },
+        settings: normalizeSettings(Storage.readJSON(STORAGE_KEYS.settings, null)),
         history: Storage.readJSON(STORAGE_KEYS.history, []),
         session: normalizeSession(Storage.readJSON(STORAGE_KEYS.session, null)),
         undoQueue: new Map(),
@@ -1155,14 +1289,24 @@
           document.getElementById('statusText').textContent = label;
           document.getElementById('statusDot').className = 'dex-lens shrink-0 ' + (kind === 'hearing' ? 'is-hearing' : (kind === 'listening' || kind === 'amber') ? 'is-paused' : 'is-off');
         },
+        renderAccentSwatches: () => {
+          const container = document.getElementById('accentSwatches');
+          if (!container) return;
+          container.innerHTML = ACCENT_OPTIONS.map((opt) => `
+            <button type="button" data-accent-val="${escapeHtml(opt.id)}" class="accent-swatch active:scale-95 transition" style="background:${escapeHtml(opt.swatch)}" title="${escapeHtml(opt.label)}" aria-label="${escapeHtml(opt.label)}"></button>
+          `).join('');
+        },
         applySettings: () => {
-          const s = state.settings;
-          s.layout = 'accordion';
+          const s = normalizeSettings(state.settings);
+          state.settings = s;
           document.body.setAttribute('data-theme', s.theme);
           document.body.setAttribute('data-accent', s.accent);
           document.body.setAttribute('data-font', s.fontSize);
           document.getElementById('cardFeed').setAttribute('data-layout', 'accordion');
+          const activeAccent = ACCENT_OPTIONS.find((a) => a.id === s.accent) || ACCENT_OPTIONS[0];
+          document.getElementById('accentNameLabel').textContent = activeAccent.label;
           document.querySelectorAll('.theme-swatch').forEach((el) => el.classList.toggle('active-ring', el.dataset.themeVal === s.theme));
+          document.querySelectorAll('.accent-swatch').forEach((el) => el.classList.toggle('active-ring', el.dataset.accentVal === s.accent));
           document.querySelectorAll('.font-opt').forEach((el) => el.classList.toggle('active-ring', el.dataset.fontVal === s.fontSize));
           document.getElementById('cooldownSlider').value = s.cooldown;
           document.getElementById('cooldownValLabel').textContent = s.cooldown + 's';
@@ -1243,7 +1387,7 @@
                 </div>
                 ${tldrBlock}
                 ${mediaBlock}
-                <ul class="card-bullets space-y-1 text-xs hud-muted leading-snug">${(card.bullets || []).map((b) => `<li class="flex items-start gap-2"><span class="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style="background:${card.isError ? '#f43f5e' : 'var(--accent)'}"></span><span>${escapeHtml(b)}</span></li>`).join('')}</ul>
+                <ul class="card-bullets space-y-1 text-xs hud-muted leading-snug">${(card.bullets || []).map((b) => `<li class="flex items-start gap-2"><span class="card-bullet-dot ${card.isError ? 'is-error' : ''}"></span><span>${escapeHtml(b)}</span></li>`).join('')}</ul>
                 ${rabbitChips}
                 ${card.expandedOpen ? `<div class="mt-3 pt-3 border-t hud-border text-sm hud-muted leading-relaxed break-words">${escapeHtml(card.expanded || '')}</div>` : ''}
                 <div class="mt-3.5 pt-3 border-t hud-border space-y-2.5 text-xs">
@@ -1308,7 +1452,7 @@
               const header = g.topic
                 ? `<div class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded-full accent-soft border mb-1.5">${escapeHtml(g.topic)}</div>`
                 : '';
-              const bulletsHtml = `<ul class="space-y-1.5 hud-text">${g.bullets.map((r) => `<li class="flex items-start gap-2"><span class="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style="background:var(--accent)"></span><span>${escapeHtml(r)}</span></li>`).join('')}</ul>`;
+              const bulletsHtml = `<ul class="space-y-1.5 hud-text">${g.bullets.map((r) => `<li class="flex items-start gap-2"><span class="card-bullet-dot"></span><span>${escapeHtml(r)}</span></li>`).join('')}</ul>`;
               return `<div class="${g.topic ? 'pt-1' : ''}">${header}${bulletsHtml}</div>`;
             }).join('');
             box.innerHTML = `<div class="flex items-center justify-between gap-2 flex-wrap pb-1.5 border-b hud-border"><span class="text-[11px] font-extrabold uppercase tracking-wide accent-text">${recapCount} Grouped Notes</span><div class="flex items-center gap-2">${staleBadge}${stamp}</div></div><div class="space-y-3">${groupsHtml}</div>`;
@@ -1679,10 +1823,20 @@
         document.getElementById('openSettingsBtn').addEventListener('click', () => { UI.applySettings(); settingsModal.classList.remove('hidden'); });
         ['closeSettingsBtn', 'doneSettingsBtn'].forEach((id) => document.getElementById(id).addEventListener('click', () => settingsModal.classList.add('hidden')));
 
-        const saveSettings = () => { state.settings.layout = 'accordion'; Storage.writeJSON(STORAGE_KEYS.settings, state.settings); UI.applySettings(); UI.renderCards(); };
+        const saveSettings = () => {
+          state.settings = normalizeSettings(state.settings);
+          Storage.writeJSON(STORAGE_KEYS.settings, state.settings);
+          UI.applySettings();
+          UI.renderCards();
+        };
         document.getElementById('saveApiKeyBtn').addEventListener('click', () => { state.settings.apiKey = document.getElementById('geminiApiKeyInput').value.trim(); saveSettings(); UI.toast('Saved API key.', 'success'); });
         document.querySelectorAll('.theme-swatch').forEach((b) => b.addEventListener('click', () => { state.settings.theme = b.dataset.themeVal; saveSettings(); }));
-        document.querySelectorAll('.accent-swatch').forEach((b) => b.addEventListener('click', () => { state.settings.accent = b.dataset.accentVal; saveSettings(); }));
+        document.getElementById('accentSwatches').addEventListener('click', (e) => {
+          const btn = e.target.closest('.accent-swatch');
+          if (!btn) return;
+          state.settings.accent = btn.dataset.accentVal;
+          saveSettings();
+        });
         document.querySelectorAll('.font-opt').forEach((b) => b.addEventListener('click', () => { state.settings.fontSize = b.dataset.fontVal; saveSettings(); }));
         document.getElementById('cooldownSlider').addEventListener('input', (e) => { state.settings.cooldown = Number(e.target.value) || 6; document.getElementById('cooldownValLabel').textContent = state.settings.cooldown + 's'; Storage.writeJSON(STORAGE_KEYS.settings, state.settings); });
         document.getElementById('hapticToggle').addEventListener('change', (e) => { state.settings.haptic = e.target.checked; saveSettings(); });
@@ -1699,7 +1853,7 @@
           state.settings.customTriggers.splice(Number(btn.dataset.trigIdx), 1); saveSettings();
         });
 
-        document.getElementById('exportJsonBtn').addEventListener('click', () => downloadFile(`pockethud-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ app: 'PocketHUD', schemaVersion: 1, appVersion: VERSION, exportedAt: new Date().toISOString(), data: { settings: { ...state.settings, layout: 'accordion', apiKey: '' }, history: state.history, session: { ...state.session, cards: SessionView.activeCards() } } }, null, 2), 'application/json'));
+        document.getElementById('exportJsonBtn').addEventListener('click', () => downloadFile(`pockethud-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ app: 'PocketHUD', schemaVersion: 1, appVersion: VERSION, exportedAt: new Date().toISOString(), data: { settings: { ...normalizeSettings(state.settings), apiKey: '' }, history: state.history, session: { ...state.session, cards: SessionView.activeCards() } } }, null, 2), 'application/json'));
         document.getElementById('exportMarkdownBtn').addEventListener('click', () => {
           const md = ['# PocketHUD Backup', '', ...RecapFormat.toMarkdownLines(state.session.recap), '', ...SessionView.activeCards().flatMap((c) => [`### ${c.title}`, `**${c.verdict || ''}**`, ...(c.bullets || []).map((b) => `- ${b}`), ''])].join('\n');
           downloadFile(`pockethud-backup-${new Date().toISOString().slice(0, 10)}.md`, md, 'text/markdown');
@@ -1710,7 +1864,7 @@
           try {
             const parsed = JSON.parse(await file.text());
             if (parsed.app !== 'PocketHUD' || !parsed.data) throw new Error('Invalid backup.');
-            state.settings = { ...defaultSettings(), ...parsed.data.settings, layout: 'accordion', apiKey: state.settings.apiKey || '' };
+            state.settings = normalizeSettings({ ...parsed.data.settings, apiKey: state.settings.apiKey || '' });
             state.history = parsed.data.history || [];
             state.session = normalizeSession(parsed.data.session);
             state.expandedAccordionIds.clear();
@@ -1751,10 +1905,10 @@
             if (rec !== undefined) localStorage.setItem(key, JSON.stringify(rec));
           }
         }
-        const loaded = Storage.readJSON(STORAGE_KEYS.settings, {});
-        state.settings = { ...defaultSettings(), ...loaded, layout: 'accordion' };
+        state.settings = normalizeSettings(Storage.readJSON(STORAGE_KEYS.settings, null));
         state.history = Storage.readJSON(STORAGE_KEYS.history, []);
         state.session = normalizeSession(Storage.readJSON(STORAGE_KEYS.session, null));
+        UI.renderAccentSwatches();
         bindEvents();
         UI.applySettings();
         UI.renderAll();
