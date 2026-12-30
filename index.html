@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6.5.9</title>
+  <title>PocketHUD v6.5.10</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -151,7 +151,7 @@
       border-radius: 999px;
     }
 
-    .notes-scroll { max-height: 420px; overflow-y: auto; overscroll-behavior: contain; }
+    .notes-scroll { max-height: 420px; overflow-y: auto; overscroll-behavior-y: auto; }
 
     @keyframes hudSpin { to { transform: rotate(360deg); } }
     .hud-spinner {
@@ -228,7 +228,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.5.9</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.5.10</span>
             </div>
             <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
@@ -494,7 +494,7 @@
 
   <script>
     const PocketHUD = (() => {
-      const VERSION = '6.5.9';
+      const VERSION = '6.5.10';
       const SHOW_NOTES_MAX_BULLETS = 50;
       const MODEL_CANDIDATES = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
       const STORAGE_KEYS = {
@@ -1237,6 +1237,32 @@
       };
 
       const bindEvents = () => {
+        const showNotesBox = document.getElementById('showNotesBox');
+        let lastTouchY = null;
+        showNotesBox.addEventListener('wheel', (e) => {
+          const atTop = showNotesBox.scrollTop <= 0;
+          const atBottom = showNotesBox.scrollTop + showNotesBox.clientHeight >= showNotesBox.scrollHeight - 1;
+          if ((e.deltaY < 0 && atTop) || (e.deltaY > 0 && atBottom)) {
+            window.scrollBy({ top: e.deltaY, behavior: 'auto' });
+            e.preventDefault();
+          }
+        }, { passive: false });
+        showNotesBox.addEventListener('touchstart', (e) => {
+          lastTouchY = e.touches[0]?.clientY ?? null;
+        }, { passive: true });
+        showNotesBox.addEventListener('touchmove', (e) => {
+          const y = e.touches[0]?.clientY;
+          if (lastTouchY === null || typeof y !== 'number') return;
+          const deltaY = lastTouchY - y;
+          lastTouchY = y;
+          const atTop = showNotesBox.scrollTop <= 0;
+          const atBottom = showNotesBox.scrollTop + showNotesBox.clientHeight >= showNotesBox.scrollHeight - 1;
+          if ((deltaY < 0 && atTop) || (deltaY > 0 && atBottom)) {
+            window.scrollBy({ top: deltaY, behavior: 'auto' });
+            e.preventDefault();
+          }
+        }, { passive: false });
+
         document.getElementById('toggleMicBtn').addEventListener('click', async () => {
           if (state.listening) {
             state.listening = false; state.muted = false; clearTimeout(restartTimer);
