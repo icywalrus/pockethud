@@ -716,9 +716,10 @@
           <i id="micBtnIcon" class="fa-solid fa-microphone"></i>
           <span id="micBtnText">Start Listening</span>
         </button>
-        <button id="check30sBtn" type="button" class="py-2.5 px-3.5 rounded-2xl hud-card text-xs font-bold flex items-center gap-1.5 active:scale-[0.98] transition pastel-sky shrink-0">
-          <i class="fa-solid fa-clock-rotate-left"></i>
-          <span>Check Last 30s</span>
+        <button id="toggleTypeLineBtn" type="button" aria-expanded="false" aria-controls="typeLineDrawer" class="py-2.5 px-3.5 rounded-2xl hud-card text-xs font-bold flex items-center gap-1.5 active:scale-[0.98] transition pastel-sky shrink-0">
+          <i class="fa-solid fa-keyboard"></i>
+          <span>Type Line</span>
+          <i id="typeLineChevron" class="fa-solid fa-chevron-down text-[10px] opacity-80"></i>
         </button>
       </div>
 
@@ -730,8 +731,8 @@
           </div>
           <span id="cooldownBadge" class="hidden text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border pastel-sky shrink-0"></span>
         </div>
-        <div class="flex gap-1.5">
-          <input id="simSpeechInput" type="text" placeholder="Test speech (e.g. How does a heat pump work?)" class="flex-1 min-w-0 hud-surface border rounded-xl px-2.5 py-1.5 text-xs hud-text focus:outline-none" />
+        <div id="typeLineDrawer" class="hidden flex gap-1.5 pt-0.5">
+          <input id="simSpeechInput" type="text" placeholder="Type a line instead of voice (e.g. How does a heat pump work?)" class="flex-1 min-w-0 hud-surface border rounded-xl px-2.5 py-1.5 text-xs hud-text focus:outline-none" />
           <button id="sendSimSpeechBtn" type="button" class="px-3 py-1.5 rounded-xl hud-cta-pastel text-xs font-bold active:scale-95 transition shrink-0">Send Line</button>
         </div>
       </div>
@@ -748,7 +749,7 @@
   <main class="flex-1 w-full max-w-2xl mx-auto px-3.5 pt-3 pb-24 min-w-0">
     <section id="tab-live" class="space-y-3 min-w-0">
       <div id="emptyState" class="py-10 text-center hud-card rounded-3xl px-4">
-        <p id="emptyStateText" class="text-sm font-semibold hud-muted">No cards yet. Ask a who/what/where/when/why question or use Send Line.</p>
+        <p id="emptyStateText" class="text-sm font-semibold hud-muted">No cards yet. Ask a who/what/where/when/why question or use Type Line.</p>
       </div>
 
       <div id="cardFeed" data-layout="accordion" class="space-y-3"></div>
@@ -1208,6 +1209,7 @@
         expandedAccordionIds: new Set(),
         listening: false,
         muted: false,
+        typeLineOpen: false,
         lastTriggerAt: 0,
         justReadyCardId: null,
         activeEditCardId: null,
@@ -1569,6 +1571,15 @@
           document.getElementById('statusText').textContent = label;
           document.getElementById('statusDot').className = 'dex-lens shrink-0 ' + (kind === 'hearing' ? 'is-hearing' : (kind === 'listening' || kind === 'amber') ? 'is-paused' : 'is-off');
         },
+        updateTypeLineUI: () => {
+          const drawer = document.getElementById('typeLineDrawer');
+          const btn = document.getElementById('toggleTypeLineBtn');
+          const chevron = document.getElementById('typeLineChevron');
+          if (!drawer || !btn) return;
+          drawer.classList.toggle('hidden', !state.typeLineOpen);
+          btn.setAttribute('aria-expanded', String(state.typeLineOpen));
+          if (chevron) chevron.className = state.typeLineOpen ? 'fa-solid fa-chevron-up text-[10px] opacity-80' : 'fa-solid fa-chevron-down text-[10px] opacity-80';
+        },
         renderAccentSwatches: () => {
           const container = document.getElementById('accentSwatches');
           if (!container) return;
@@ -1917,7 +1928,7 @@
             return;
           }
           recognition = recognition || initSpeech();
-          if (!recognition) return UI.toast('Speech API unavailable. Use Send Line.', 'error');
+          if (!recognition) return UI.toast('Speech API unavailable. Use Type Line.', 'error');
           state.listening = true; updateMicUI();
           try { recognition.start(); } catch { state.listening = false; updateMicUI(); }
           if (state.settings.wakeLock) await applyWakeLock(true);
@@ -1931,10 +1942,12 @@
           document.getElementById('muteLabel').textContent = state.muted ? 'Resume' : 'Pause';
         });
 
-        document.getElementById('check30sBtn').addEventListener('click', () => {
-          const ctx = SessionView.activeLines().slice(-5).map((l) => l.text).join(' ');
-          if (!ctx) return UI.toast('No recent speech to check.', 'error');
-          runLookup(ctx, 'explain', 'last 30s');
+        document.getElementById('toggleTypeLineBtn').addEventListener('click', () => {
+          state.typeLineOpen = !state.typeLineOpen;
+          UI.updateTypeLineUI();
+          if (state.typeLineOpen) {
+            requestAnimationFrame(() => document.getElementById('simSpeechInput')?.focus());
+          }
         });
 
         const sendSim = () => {
@@ -2190,6 +2203,7 @@
         state.session = normalizeSession(Storage.readJSON(STORAGE_KEYS.session, null));
         UI.renderAccentSwatches();
         bindEvents();
+        UI.updateTypeLineUI();
         UI.applySettings();
         UI.renderAll();
         document.getElementById('connectivityBanner').classList.toggle('hidden', navigator.onLine);
