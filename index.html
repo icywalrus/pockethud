@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6.5.10</title>
+  <title>PocketHUD v6.6.0</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -685,7 +685,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.5.10</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.6.0</span>
             </div>
             <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
@@ -732,7 +732,7 @@
           <span id="cooldownBadge" class="hidden text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border pastel-sky shrink-0"></span>
         </div>
         <div id="typeLineDrawer" class="hidden flex gap-1.5 pt-0.5">
-          <input id="simSpeechInput" type="text" placeholder="Type a line instead of voice (e.g. How does a heat pump work?)" class="flex-1 min-w-0 hud-surface border rounded-xl px-2.5 py-1.5 text-xs hud-text focus:outline-none" />
+          <input id="simSpeechInput" type="text" placeholder="Type a line instead of voice (e.g. How many episodes are in the new Harry Potter show?)" class="flex-1 min-w-0 hud-surface border rounded-xl px-2.5 py-1.5 text-xs hud-text focus:outline-none" />
           <button id="sendSimSpeechBtn" type="button" class="px-3 py-1.5 rounded-xl hud-cta-pastel text-xs font-bold active:scale-95 transition shrink-0">Send Line</button>
         </div>
       </div>
@@ -960,7 +960,7 @@
 
   <script>
     const PocketHUD = (() => {
-      const VERSION = '6.5.10';
+      const VERSION = '6.6.0';
       const SHOW_NOTES_MAX_BULLETS = 50;
       const MODEL_CANDIDATES = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
       const STORAGE_KEYS = {
@@ -970,6 +970,8 @@
       };
       const DB_NAME = 'pockethud_v6_recovery';
       const DB_STORE = 'snapshots';
+      const LIVE_CACHE_PREFIX = 'pockethud_live_v1_';
+      const LIVE_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 
       const ACCENT_OPTIONS = [
         { id: 'sky', label: 'Sky', swatch: '#0ea5e9' },
@@ -1138,6 +1140,11 @@
         const clearAll = async () => {
           Object.values(STORAGE_KEYS).forEach((k) => localStorage.removeItem(k));
           localStorage.removeItem('pockethud_v5_lists');
+          try {
+            Object.keys(sessionStorage)
+              .filter((k) => k.startsWith(LIVE_CACHE_PREFIX))
+              .forEach((k) => sessionStorage.removeItem(k));
+          } catch {}
           try {
             const db = await openDB();
             await new Promise((resolve) => {
@@ -1391,6 +1398,118 @@
         },
       };
 
+      const LiveFacts = (() => {
+        const memCache = new Map();
+        const TV_RE = /\b(episode|episodes|season|seasons|aired|airing|premiere|finale|cast|network|hbo|show|series|tv)\b/i;
+        const ELIGIBLE_RE = /\b(episode|episodes|season|seasons|aired|airing|premiere|finale|release|released|cast|who|when|where|how many|new|current|latest|show|series|movie|book|game|company|law|president|team|record)\b/i;
+
+        const cleanQuery = (q) => String(q || '')
+          .replace(/\b(how many|what are|what is|who is|when did|tell me about|do we know|is there a|in the new|new)\b/gi, ' ')
+          .replace(/\b(episodes?|seasons?|show|series|tv|please|right now|today)\b/gi, ' ')
+          .replace(/[?!.]+$/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+        const readCache = (key) => {
+          const now = Date.now();
+          const mem = memCache.get(key);
+          if (mem && mem.expiresAt > now) return mem.value;
+          try {
+            const raw = sessionStorage.getItem(LIVE_CACHE_PREFIX + key);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.expiresAt > now) {
+              memCache.set(key, parsed);
+              return parsed.value;
+            }
+            sessionStorage.removeItem(LIVE_CACHE_PREFIX + key);
+          } catch {}
+          return null;
+        };
+
+        const writeCache = (key, value) => {
+          const entry = { value, expiresAt: Date.now() + LIVE_CACHE_TTL_MS };
+          memCache.set(key, entry);
+          try { sessionStorage.setItem(LIVE_CACHE_PREFIX + key, JSON.stringify(entry)); } catch {}
+        };
+
+        const fetchTVmaze = async (subj) => {
+          const data = await Media.fetchJSON(
+            `https://api.tvmaze.com/singlesearch/shows?q=${encodeURIComponent(subj)}&embed=episodes`,
+            {},
+            3800
+          );
+          if (!data || !data.name) return null;
+          const episodes = Array.isArray(data._embedded?.episodes) ? data._embedded.episodes : [];
+          const seasons = new Set(episodes.map((ep) => ep.season).filter((s) => typeof s === 'number'));
+          const net = data.network?.name || data.webChannel?.name || '';
+          const summary = String(data.summary || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 260);
+          const lines = [
+            `TVmaze Show: ${data.name}${data.premiered ? ` (premiered ${data.premiered})` : ''}${data.status ? `, status: ${data.status}` : ''}${net ? `, network: ${net}` : ''}.`,
+            episodes.length ? `Episodes listed: ${episodes.length} across ${seasons.size || 1} season(s).` : '',
+            summary ? `Summary: ${summary}` : '',
+          ].filter(Boolean);
+          return {
+            sourceTitle: `TVmaze: ${data.name}`,
+            sourceUrl: data.url || `https://www.tvmaze.com/search?q=${encodeURIComponent(subj)}`,
+            contextText: lines.join(' ').slice(0, 520),
+          };
+        };
+
+        const fetchWikipedia = async (subj) => {
+          const search = await Media.fetchJSON(
+            `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(subj)}&srlimit=1&format=json&origin=*`,
+            {},
+            3800
+          );
+          const title = search?.query?.search?.[0]?.title;
+          if (!title) return null;
+          const extractData = await Media.fetchJSON(
+            `https://en.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&titles=${encodeURIComponent(title)}&format=json&origin=*`,
+            {},
+            3800
+          );
+          const pages = extractData?.query?.pages || {};
+          const page = Object.values(pages)[0];
+          const extract = String(page?.extract || '').replace(/\s+/g, ' ').trim().slice(0, 520);
+          if (!extract) return null;
+          return {
+            sourceTitle: `Wikipedia: ${title}`,
+            sourceUrl: `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`,
+            contextText: `Wikipedia (${title}): ${extract}`,
+          };
+        };
+
+        const resolve = async (query, category = 'explain') => {
+          if (!navigator.onLine) return null;
+          const q = String(query || '').trim();
+          if (!q || (!ELIGIBLE_RE.test(q) && category !== 'verify' && category !== 'lookup')) return null;
+
+          const subj = cleanQuery(q) || Media.sanitizeSubject(q);
+          if (!subj || subj.length < 2) return null;
+
+          const cacheKey = `${TV_RE.test(q) ? 'tv' : 'wiki'}:${normText(subj)}`;
+          const cached = readCache(cacheKey);
+          if (cached !== null) return cached || null;
+
+          let fact = null;
+          if (TV_RE.test(q)) {
+            fact = await fetchTVmaze(subj);
+          }
+          if (!fact) {
+            fact = await fetchWikipedia(subj);
+          }
+          if (!fact && !TV_RE.test(q) && /\b(show|series|tv)\b/i.test(q)) {
+            fact = await fetchTVmaze(subj);
+          }
+
+          writeCache(cacheKey, fact || '');
+          return fact;
+        };
+
+        return { resolve };
+      })();
+
       const Gemini = {
         parseError: (raw) => {
           try {
@@ -1439,39 +1558,45 @@
           }
           return { ok: false, status: lastStatus || 0, detail: lastDetail };
         },
-        lookup: async (query, category, context, parentCard) => {
+        lookup: async (query, category, context, parentCard, liveFact = null) => {
           const encoded = encodeURIComponent(query);
           if (!navigator.onLine) {
-            return { isError: true, title: query.slice(0, 72), verdict: 'OFFLINE', bullets: ['Offline — reconnect for Gemini lookup.'], expanded: '', sourceLabel: 'Search', sourceUrl: `https://www.google.com/search?q=${encoded}`, queryTerm: query, imageUrl: '', followUps: [] };
+            return { isError: true, title: query.slice(0, 72), verdict: 'OFFLINE', bullets: ['Offline — reconnect for Gemini lookup.'], expanded: '', sourceLabel: 'Search', sourceUrl: `https://www.google.com/search?q=${encoded}`, queryTerm: query, imageUrl: '', followUps: [], liveSourceTitle: '', liveSourceUrl: '' };
           }
           const apiKey = (state.settings.apiKey || '').trim();
           if (!apiKey) {
             const wantsImg = Media.hasAppearanceIntent(query, category);
             const imgQ = wantsImg ? Media.sanitizeSubject(Media.guessSubject(query)) : '';
             const imgKind = wantsImg ? Media.guessKind(query) : 'none';
+            const fallbackBullets = liveFact
+              ? [liveFact.contextText.slice(0, 220), 'Fallback mode (no Gemini API key) — showing live pre-fetch snippet.']
+              : [parentCard ? `Follow-up to: "${(parentCard.title || parentCard.query).slice(0, 52)}".` : 'Fallback mode (no Gemini API key).', 'Save a Gemini API key in Settings for live answers.'];
             return {
               isError: false,
               title: query.slice(0, 72),
-              verdict: ({ verify: 'Fact Check', explain: 'Summary', visual: 'Media', lookup: 'Comparison' })[category] || 'Fallback',
-              bullets: [parentCard ? `Follow-up to: "${(parentCard.title || parentCard.query).slice(0, 52)}".` : 'Fallback mode (no Gemini API key).', 'Save a Gemini API key in Settings for live answers.'],
-              expanded: `Recent context: ${context || query}`,
-              sourceLabel: 'Search Results',
-              sourceUrl: `https://www.google.com/search?q=${encoded}`,
+              verdict: liveFact ? liveFact.sourceTitle : (({ verify: 'Fact Check', explain: 'Summary', visual: 'Media', lookup: 'Comparison' })[category] || 'Fallback'),
+              bullets: fallbackBullets,
+              expanded: liveFact ? liveFact.contextText : `Recent context: ${context || query}`,
+              sourceLabel: liveFact?.sourceTitle || 'Search Results',
+              sourceUrl: liveFact?.sourceUrl || `https://www.google.com/search?q=${encoded}`,
               queryTerm: query,
               imageQuery: imgQ,
               imageKind: imgKind,
               imageUrl: imgQ ? await Media.resolve(imgQ, imgKind, query) : '',
               followUps: Gemini.fallbackFollowUps(query),
+              liveSourceTitle: liveFact?.sourceTitle || '',
+              liveSourceUrl: liveFact?.sourceUrl || '',
             };
           }
 
           const prompt = [
             'Return ONLY valid JSON with keys: title, verdict, bullets (3-4 short strings), expanded, sourceLabel, sourceUrl, queryTerm, imageQuery, imageKind ("general"|"anime"|"none"), followUps (array of 2-3 short, specific curiosity-driven follow-up questions the user might tap next).',
             'For imageQuery, use ONLY the canonical entity/proper name (e.g., "Black-capped chickadee", "Eiffel Tower"). NEVER include poses, actions, lighting, or scene words (no perched, sitting, flying, bird, photo, portrait). Set imageQuery to "" for non-appearance questions.',
+            liveFact ? `LIVE_CONTEXT (prefer these facts over training memory when relevant; if still unclear, say so): ${liveFact.contextText}` : '',
             `Category: ${category}`,
             parentCard ? `Prior card: ${parentCard.title} — ${parentCard.verdict} — ${(parentCard.bullets || []).join(' | ')}` : `Context: ${context}`,
             `Query: ${query}`,
-          ].join('\n');
+          ].filter(Boolean).join('\n');
 
           const call = await Gemini.callModels(apiKey, {
             contents: [{ parts: [{ text: prompt }] }],
@@ -1479,17 +1604,20 @@
           });
           if (!call.ok) {
             UI.toast(`Gemini failed: ${call.detail}`, 'error');
+            const errBullets = liveFact ? [call.detail, liveFact.contextText.slice(0, 220)] : [call.detail];
             return {
               isError: true,
               title: query.slice(0, 72),
               verdict: call.status ? `HTTP ${call.status}` : 'API Error',
-              bullets: [call.detail],
-              expanded: call.detail,
-              sourceLabel: 'Search',
-              sourceUrl: `https://www.google.com/search?q=${encoded}`,
+              bullets: errBullets,
+              expanded: liveFact ? `${call.detail}\n\n${liveFact.contextText}` : call.detail,
+              sourceLabel: liveFact?.sourceTitle || 'Search',
+              sourceUrl: liveFact?.sourceUrl || `https://www.google.com/search?q=${encoded}`,
               queryTerm: query,
               imageUrl: '',
               followUps: [],
+              liveSourceTitle: liveFact?.sourceTitle || '',
+              liveSourceUrl: liveFact?.sourceUrl || '',
             };
           }
           try {
@@ -1507,18 +1635,20 @@
               verdict: parsed.verdict || category.toUpperCase(),
               bullets: (parsed.bullets || []).slice(0, 4),
               expanded: parsed.expanded || '',
-              sourceLabel: parsed.sourceLabel || 'Google Search',
-              sourceUrl: parsed.sourceUrl || `https://www.google.com/search?q=${encoded}`,
+              sourceLabel: parsed.sourceLabel || liveFact?.sourceTitle || 'Google Search',
+              sourceUrl: parsed.sourceUrl || liveFact?.sourceUrl || `https://www.google.com/search?q=${encoded}`,
               queryTerm: parsed.queryTerm || query,
               imageQuery: imgQ,
               imageKind: imgKind,
               imageUrl: imgQ ? await Media.resolve(imgQ, imgKind, query) : '',
               followUps,
+              liveSourceTitle: liveFact?.sourceTitle || '',
+              liveSourceUrl: liveFact?.sourceUrl || '',
             };
           } catch (err) {
             const msg = err?.message || 'Could not parse Gemini response';
             UI.toast(`Gemini parse error: ${msg}`, 'error');
-            return { isError: true, title: query.slice(0, 72), verdict: 'Parse Error', bullets: [msg], expanded: msg, sourceLabel: 'Search', sourceUrl: `https://www.google.com/search?q=${encoded}`, queryTerm: query, imageUrl: '', followUps: [] };
+            return { isError: true, title: query.slice(0, 72), verdict: 'Parse Error', bullets: [msg], expanded: msg, sourceLabel: liveFact?.sourceTitle || 'Search', sourceUrl: liveFact?.sourceUrl || `https://www.google.com/search?q=${encoded}`, queryTerm: query, imageUrl: '', followUps: [], liveSourceTitle: liveFact?.sourceTitle || '', liveSourceUrl: liveFact?.sourceUrl || '' };
           }
         },
         isPreambleLine: (line) => /^(?:here(?:'s| is)\b|sure[,!:\s]|below is\b|summary of\b|active notes\b|show notes\b)/i.test(line) && /[:.]$/.test(line),
@@ -1657,6 +1787,9 @@
             const collapseBtn = !isLatest
               ? `<button type="button" data-action="toggle-acc" data-id="${escapeHtml(card.id)}" class="card-action acc-toggle-pill text-[10px] font-bold uppercase hud-surface border hud-muted">Collapse</button>`
               : '';
+            const livePill = card.liveSourceTitle
+              ? `<a href="${escapeHtml(card.liveSourceUrl || url)}" target="_blank" rel="noopener noreferrer" class="card-source-link"><i class="fa-solid fa-bolt text-[11px] pastel-sky shrink-0"></i><span class="truncate">${escapeHtml(card.liveSourceTitle)}</span></a>`
+              : '';
 
             return `
               <article class="relative hud-card chain-card ${isLatest ? 'hero-card' : ''} ${card.id === state.justReadyCardId ? 'card-pop-ready' : ''} ${card.isError ? 'border-rose-500/40' : ''} rounded-3xl p-4">
@@ -1712,12 +1845,13 @@
                       </button>
                     ` : ''}
                   </div>
-                  <div class="pt-0.5">
+                  <div class="flex flex-wrap gap-1.5 pt-0.5">
                     <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="card-source-link">
                       <i class="fa-solid fa-globe text-[11px] opacity-75 shrink-0"></i>
                       <span class="truncate">${escapeHtml(card.sourceLabel || 'Source')}</span>
                       <i class="fa-solid fa-arrow-up-right-from-square text-[10px] opacity-75 shrink-0"></i>
                     </a>
+                    ${livePill}
                   </div>
                 </div>
               </article>
@@ -1802,6 +1936,7 @@
           id, loading: true, isError: false, category, phrase, query, sourceLineId,
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           expandedOpen: false, edited: false, retryingPhoto: false, followUps: [],
+          liveSourceTitle: '', liveSourceUrl: '',
           parentCardId: parentCard?.id || null,
           parentTitle: parentCard ? (parentCard.title || parentCard.query).slice(0, 52) : '',
           chainStep: parentCard ? (parentCard.chainStep || 1) + 1 : 1,
@@ -1811,7 +1946,8 @@
         SessionView.persist();
         UI.renderCards();
         const ctx = SessionView.activeLines().slice(-4).map((l) => l.text).join(' ');
-        const res = await Gemini.lookup(query, category, ctx, parentCard);
+        const liveFact = await LiveFacts.resolve(query, category);
+        const res = await Gemini.lookup(query, category, ctx, parentCard, liveFact);
         const idx = state.session.cards.findIndex((c) => c.id === id);
         if (idx !== -1) state.session.cards[idx] = { ...pending, loading: false, ...res };
         state.justReadyCardId = id;
@@ -2010,7 +2146,10 @@
             target.loading = true;
             target.isError = false;
             UI.renderCards();
-            const res = await Gemini.lookup(target.query || target.title, target.category || 'explain', ctx, parent);
+            const q = target.query || target.title;
+            const cat = target.category || 'explain';
+            const liveFact = await LiveFacts.resolve(q, cat);
+            const res = await Gemini.lookup(q, cat, ctx, parent, liveFact);
             state.session.cards[idx] = { ...target, loading: false, ...res };
             SessionView.markRecapStale();
             SessionView.persist();
@@ -2043,7 +2182,9 @@
           if (idx === -1) return;
           state.session.cards[idx].loading = true; state.session.cards[idx].edited = true; state.session.cards[idx].query = val;
           UI.renderCards();
-          const res = await Gemini.lookup(val, Triggers.detect(val)?.category || 'explain', '', null);
+          const cat = Triggers.detect(val)?.category || 'explain';
+          const liveFact = await LiveFacts.resolve(val, cat);
+          const res = await Gemini.lookup(val, cat, '', null, liveFact);
           state.session.cards[idx] = { ...state.session.cards[idx], loading: false, ...res };
           SessionView.markRecapStale();
           SessionView.persist(); SessionView.syncHistory(false); UI.renderAll();
