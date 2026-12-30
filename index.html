@@ -517,10 +517,37 @@
       const DB_STORE = 'snapshots';
 
       const DEFAULT_TRIGGERS = {
-        verify: ['fact check', 'double check that', 'is that true', 'call bs on that', 'no way that', 'verify that', 'is it true', 'are you sure', 'actually true', 'source on that'],
-        explain: ['tldr', 'long story short', 'what even is', 'what is that again', 'how does that work', 'how does it work', 'how does', 'how do', 'how did', 'i wonder', "what's", 'whats', 'what is', 'what was', 'what are', 'what were', 'what does', 'what did', 'what happened', 'what kind of', "why's", 'whys', 'why is', 'why was', 'why are', 'why did', 'why does', 'why do', 'why would', 'how come', "how's", 'hows', 'how is', 'how was', 'how did', 'how do', 'how many', 'how much', 'how long'],
-        visual: ['pull up', 'pull that up', 'show me', 'look like', 'what does', 'where is that', 'that clip where', "where's", 'wheres', 'where is', 'where was', 'where are', 'where did', 'where do', 'where does', 'where can', 'where is that from'],
-        lookup: ['difference between', 'versus', 'compare', "i'm blanking on", 'when did', "who's", 'whos', 'who is', 'who was', 'who are', 'who were', 'who did', 'who made', 'who played', 'who wrote', 'who owns', 'who invented', "when's", 'whens', 'when is', 'when was', 'when does', 'how long ago', 'what year', 'what date'],
+        verify: [
+          'fact check', 'double check that', 'is that true', 'call bs on that',
+          'no way that', 'verify that', 'is it true', 'are you sure',
+          'actually true', 'source on that', 'is it really', 'myth or fact',
+        ],
+        explain: [
+          'tldr', 'long story short', 'what even is', 'what is that again',
+          'how does that work', 'how does it work', 'how does', 'how do', 'how did',
+          'how would', 'how can', 'how many', 'how much', 'how long', 'how come',
+          'i wonder', "what's", 'whats', 'what is', 'what was', 'what are', 'what were',
+          'what does', 'what did', 'what happened', 'what kind of', 'what type of',
+          'what makes', 'what comes', 'what caused', 'what causes', 'what started',
+          'what led to', 'what defines', 'what counts as', 'what qualifies',
+          'what separates', 'what replaces', 'what happens', 'what does it mean',
+          'which is', 'which are', 'which was', 'which were', 'which one', 'which ones',
+          "why's", 'whys', 'why is', 'why was', 'why are', 'why did', 'why does',
+          'why do', 'why would', 'why can', "how's", 'hows',
+        ],
+        visual: [
+          'pull up', 'pull that up', 'show me', 'look like', 'what does it look like',
+          'where is that', 'that clip where', "where's", 'wheres', 'where is',
+          'where was', 'where are', 'where did', 'where do', 'where does',
+          'where can', 'where is that from', 'picture of', 'photo of',
+        ],
+        lookup: [
+          'difference between', 'versus', 'compare', "i'm blanking on",
+          'when did', "who's", 'whos', 'who is', 'who was', 'who are', 'who were',
+          'who did', 'who made', 'who played', 'who wrote', 'who owns', 'who invented',
+          'who popularized', "when's", 'whens', 'when is', 'when was', 'when does',
+          'how long ago', 'what year', 'what date', 'what era', 'what century',
+        ],
       };
       const SHORT_BROAD_PHRASES = new Set(["what's", 'whats', "who's", 'whos', "where's", 'wheres', "when's", 'whens', "why's", 'whys', "how's", 'hows']);
 
@@ -802,19 +829,30 @@
         },
         detect: (line) => {
           const clean = String(line || '').trim();
-          const wordCount = clean.split(/\s+/).filter(Boolean).length;
+          const lower = clean.toLowerCase();
+          const words = clean.split(/\s+/).filter(Boolean);
+          const wordCount = words.length;
           const all = Triggers.merged();
-          for (const [category, phrases] of Object.entries(all)) {
+
+          const priorityOrder = ['verify', 'visual', 'lookup', 'explain'];
+          for (const category of priorityOrder) {
+            const phrases = all[category] || [];
             for (const phrase of [...phrases].sort((a, b) => b.length - a.length)) {
               const esc = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-              if (new RegExp(`(^|[^a-z0-9'])${esc}([^a-z0-9']|$)`, 'i').test(clean.toLowerCase())) {
+              if (new RegExp(`(^|[^a-z0-9'])${esc}([^a-z0-9']|$)`, 'i').test(lower)) {
                 if (SHORT_BROAD_PHRASES.has(phrase) && wordCount < 4) continue;
                 return { category, phrase };
               }
             }
           }
-          const howMatch = clean.match(/^(how\s+(?:does|do|did|is|are|was|were|can|could|would))\b/i);
-          if (howMatch) return { category: 'explain', phrase: howMatch[1].toLowerCase() };
+
+          const qMatch = clean.match(/^(what|who|where|when|why|how|which)\b/i);
+          if (qMatch && wordCount >= 4) {
+            const head = qMatch[1].toLowerCase();
+            const category = head === 'where' ? 'visual' : (head === 'who' || head === 'when') ? 'lookup' : 'explain';
+            return { category, phrase: `${head} ...` };
+          }
+
           return null;
         },
         highlight: (text) => {
