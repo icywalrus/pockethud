@@ -152,6 +152,7 @@
     }
 
     .notes-scroll { max-height: 420px; overflow-y: auto; overscroll-behavior-y: auto; }
+    .transcript-scroll { max-height: 190px; overflow-y: auto; overscroll-behavior-y: auto; }
 
     @keyframes hudSpin { to { transform: rotate(360deg); } }
     .hud-spinner {
@@ -313,8 +314,18 @@
         <button id="recapBtn" type="button" class="w-full py-2.5 px-4 rounded-2xl accent-bg font-bold text-xs active:scale-[0.98] transition">Generate Show Notes</button>
 
         <div id="showNotesBox" class="hidden p-3.5 rounded-2xl hud-surface border space-y-2 text-xs break-words notes-scroll"></div>
+      </div>
 
-        <div class="pt-2 border-t hud-border flex gap-2">
+      <div class="hud-card rounded-3xl p-4 space-y-2.5 min-w-0">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-extrabold hud-text">Transcript</h3>
+          <span id="transcriptCount" class="text-xs hud-muted">0 lines</span>
+        </div>
+        <div id="transcriptBox" class="p-3.5 rounded-2xl hud-surface border space-y-2 text-xs break-words transcript-scroll"></div>
+      </div>
+
+      <div class="hud-card rounded-3xl p-3.5 min-w-0">
+        <div class="flex gap-2">
           <button id="saveHistoryBtn" type="button" class="flex-1 py-2 rounded-2xl hud-surface border text-xs font-bold accent-text active:scale-95 transition">Save Session</button>
           <button id="newSessionBtn" type="button" class="flex-1 py-2 rounded-2xl hud-surface border text-xs font-bold text-rose-500 active:scale-95 transition">New Session</button>
         </div>
@@ -1107,6 +1118,14 @@
             box.classList.add('hidden');
             box.innerHTML = '';
           }
+
+          document.getElementById('transcriptCount').textContent = `${lines.length} ${lines.length === 1 ? 'line' : 'lines'}`;
+          const tBox = document.getElementById('transcriptBox');
+          if (lines.length) {
+            tBox.innerHTML = lines.map((l) => `<div class="flex items-start gap-2.5 leading-snug"><span class="font-mono text-[11px] hud-muted shrink-0">${escapeHtml(l.time || '')}</span><span class="hud-text">${Triggers.highlight(l.text)}</span></div>`).join('');
+          } else {
+            tBox.innerHTML = '<div class="hud-muted">No transcript lines captured yet.</div>';
+          }
         },
         renderHistory: () => {
           const q = normText(document.getElementById('historySearch').value);
@@ -1236,32 +1255,37 @@
         } catch {}
       };
 
-      const bindEvents = () => {
-        const showNotesBox = document.getElementById('showNotesBox');
+      const attachEdgeScrollHandoff = (el) => {
+        if (!el) return;
         let lastTouchY = null;
-        showNotesBox.addEventListener('wheel', (e) => {
-          const atTop = showNotesBox.scrollTop <= 0;
-          const atBottom = showNotesBox.scrollTop + showNotesBox.clientHeight >= showNotesBox.scrollHeight - 1;
+        el.addEventListener('wheel', (e) => {
+          const atTop = el.scrollTop <= 0;
+          const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
           if ((e.deltaY < 0 && atTop) || (e.deltaY > 0 && atBottom)) {
             window.scrollBy({ top: e.deltaY, behavior: 'auto' });
             e.preventDefault();
           }
         }, { passive: false });
-        showNotesBox.addEventListener('touchstart', (e) => {
+        el.addEventListener('touchstart', (e) => {
           lastTouchY = e.touches[0]?.clientY ?? null;
         }, { passive: true });
-        showNotesBox.addEventListener('touchmove', (e) => {
+        el.addEventListener('touchmove', (e) => {
           const y = e.touches[0]?.clientY;
           if (lastTouchY === null || typeof y !== 'number') return;
           const deltaY = lastTouchY - y;
           lastTouchY = y;
-          const atTop = showNotesBox.scrollTop <= 0;
-          const atBottom = showNotesBox.scrollTop + showNotesBox.clientHeight >= showNotesBox.scrollHeight - 1;
+          const atTop = el.scrollTop <= 0;
+          const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
           if ((deltaY < 0 && atTop) || (deltaY > 0 && atBottom)) {
             window.scrollBy({ top: deltaY, behavior: 'auto' });
             e.preventDefault();
           }
         }, { passive: false });
+      };
+
+      const bindEvents = () => {
+        attachEdgeScrollHandoff(document.getElementById('showNotesBox'));
+        attachEdgeScrollHandoff(document.getElementById('transcriptBox'));
 
         document.getElementById('toggleMicBtn').addEventListener('click', async () => {
           if (state.listening) {
