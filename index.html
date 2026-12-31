@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <title>PocketHUD v6.5.10</title>
+  <title>PocketHUD v6.6.0</title>
   <meta name="description" content="PocketHUD — your personal live capture and research dashboard." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -671,11 +671,95 @@
     }
 
     .active-ring { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+
+    /* v6.6.0: Attribution, Confidence, Verdict, Citations & Provider Status */
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1.3;
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      white-space: nowrap;
+      max-width: 100%;
+    }
+    .conf-high {
+      background: rgba(16, 185, 129, 0.14);
+      color: #047857;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+    body[data-theme="berry"] .conf-high { color: #6ee7b7; }
+    .conf-medium {
+      background: rgba(14, 165, 233, 0.14);
+      color: #0369a1;
+      border-color: rgba(14, 165, 233, 0.35);
+    }
+    body[data-theme="berry"] .conf-medium { color: #7dd3fc; }
+    .conf-low {
+      background: rgba(245, 158, 11, 0.16);
+      color: #b45309;
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+    body[data-theme="berry"] .conf-low { color: #fcd34d; }
+    .conf-error {
+      background: rgba(244, 63, 94, 0.14);
+      color: #be123c;
+      border-color: rgba(244, 63, 94, 0.38);
+    }
+    body[data-theme="berry"] .conf-error { color: #fda4af; }
+
+    .verdict-box-true { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.4); color: #065f46; }
+    body[data-theme="berry"] .verdict-box-true { color: #a7f3d0; }
+    .verdict-box-mostly { background: rgba(14, 165, 233, 0.14); border-color: rgba(14, 165, 233, 0.38); color: #0c4a6e; }
+    body[data-theme="berry"] .verdict-box-mostly { color: #bae6fd; }
+    .verdict-box-warn { background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.42); color: #92400e; }
+    body[data-theme="berry"] .verdict-box-warn { color: #fde68a; }
+    .verdict-box-false { background: rgba(244, 63, 94, 0.15); border-color: rgba(244, 63, 94, 0.42); color: #9f1239; }
+    body[data-theme="berry"] .verdict-box-false { color: #fecdd3; }
+
+    .citation-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+    }
+    .citation-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+    .provider-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .provider-dot.is-ready { background: #10b981; }
+    .provider-dot.is-cooldown { background: #f59e0b; }
+    .provider-dot.is-blocked { background: #f43f5e; }
+    .provider-dot.is-empty { background: #94a3b8; }
+
+    .modal-backdrop { cursor: default; }
   </style>
 </head>
 <body data-theme="cloud" data-accent="sky" data-font="normal" class="min-h-screen flex flex-col overflow-x-hidden">
 
-  <div id="connectivityBanner" class="hidden px-3 py-2 text-center text-xs font-bold bg-amber-500/15 text-amber-700 border-b border-amber-500/30" role="status">Offline — saved content remains available; Gemini requests need internet.</div>
+  <div id="connectivityBanner" class="hidden px-3 py-2 text-center text-xs font-bold bg-amber-500/15 text-amber-700 border-b border-amber-500/30" role="status">Offline — saved content remains available; live lookups need internet.</div>
 
   <header class="sticky top-0 z-30 hud-surface border-b px-3.5 py-3">
     <div class="max-w-2xl mx-auto space-y-2.5">
@@ -685,7 +769,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-sm font-extrabold tracking-tight hud-text">PocketHUD</h1>
-              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.5.10</span>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full accent-soft border" id="appVersionStamp">v6.6.0</span>
             </div>
             <p id="statusText" class="text-xs font-medium hud-muted truncate">Microphone off.</p>
           </div>
@@ -696,7 +780,7 @@
             <i id="muteIcon" class="fa-solid fa-pause"></i>
             <span id="muteLabel">Pause</span>
           </button>
-          <button id="wakeBadgeBtn" type="button" class="px-2.5 py-2 rounded-2xl hud-card text-xs font-semibold hud-muted active:scale-95 transition flex items-center gap-1">
+          <button id="wakeBadgeBtn" type="button" aria-pressed="false" title="Toggle Keep Screen Awake" class="px-2.5 py-2 rounded-2xl hud-card text-xs font-semibold hud-muted active:scale-95 transition flex items-center gap-1">
             <i class="fa-solid fa-sun"></i>
             <span class="hidden sm:inline">Keep Awake</span>
           </button>
@@ -740,9 +824,12 @@
   </header>
 
   <div class="max-w-2xl w-full mx-auto px-3.5 pt-2">
-    <div id="toastBanner" class="hidden rounded-2xl px-3.5 py-2 text-xs font-medium flex items-center justify-between gap-2 border">
-      <span id="toastText"></span>
-      <button id="toastCloseBtn" type="button" class="opacity-70 hover:opacity-100"><i class="fa-solid fa-xmark"></i></button>
+    <div id="toastBanner" class="hidden rounded-2xl px-3.5 py-2 text-xs font-medium flex items-center justify-between gap-2 border" role="status" aria-live="polite">
+      <span id="toastText" class="min-w-0 break-words"></span>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="toastActionBtn" type="button" class="hidden px-2.5 py-1 rounded-xl accent-soft border text-[11px] font-extrabold active:scale-95 transition" style="min-height:26px;"></button>
+        <button id="toastCloseBtn" type="button" class="opacity-70 hover:opacity-100 p-1" style="min-height:26px;" aria-label="Dismiss notification"><i class="fa-solid fa-xmark"></i></button>
+      </div>
     </div>
   </div>
 
@@ -760,17 +847,19 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="min-w-0">
             <h2 class="text-sm font-extrabold hud-text">Show Notes</h2>
-            <p id="sessionMeta" class="text-xs hud-muted">0 lines • 0 cards • up to 50 bullets</p>
+            <p id="sessionMeta" class="text-xs hud-muted">0 lines • 0 cards • 0/50 bullets • 0 citations</p>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button id="copyTranscriptBtn" type="button" class="px-3 py-1.5 rounded-xl hud-surface border text-xs font-semibold active:scale-95 transition">Copy</button>
-            <button id="exportTranscriptBtn" type="button" class="px-3 py-1.5 rounded-xl hud-surface border text-xs font-semibold active:scale-95 transition">Export .txt</button>
+            <button id="copyTranscriptBtn" type="button" title="Copy Show Notes and Citations" class="px-3 py-1.5 rounded-xl hud-surface border text-xs font-semibold active:scale-95 transition">Copy Notes</button>
+            <button id="exportTranscriptBtn" type="button" title="Export Show Notes and Citations (.txt)" class="px-3 py-1.5 rounded-xl hud-surface border text-xs font-semibold active:scale-95 transition">Export .txt</button>
           </div>
         </div>
 
         <button id="recapBtn" type="button" class="w-full py-2.5 px-4 rounded-2xl hud-cta-pastel font-bold text-xs active:scale-[0.98] transition">Generate Show Notes</button>
 
         <div id="showNotesBox" class="hidden p-3.5 rounded-2xl hud-surface border space-y-3 text-xs break-words notes-scroll"></div>
+
+        <div id="citationsBox" class="hidden p-3.5 rounded-2xl hud-surface border space-y-2 text-xs break-words"></div>
       </div>
 
       <div class="hud-card rounded-3xl p-4 space-y-2.5 min-w-0">
@@ -810,7 +899,7 @@
   </nav>
 
   <!-- Modals -->
-  <div id="manualModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+  <div id="manualModal" class="modal-backdrop hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
     <div class="w-full max-w-md hud-card rounded-3xl p-4 space-y-3">
       <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold hud-text">Ask</h3><button id="closeManualBtn" type="button" class="hud-muted p-1"><i class="fa-solid fa-xmark"></i></button></div>
       <textarea id="manualInput" rows="3" placeholder="Enter a claim, question, or comparison..." class="w-full hud-surface border rounded-2xl p-3 text-xs hud-text focus:outline-none resize-none"></textarea>
@@ -821,7 +910,7 @@
     </div>
   </div>
 
-  <div id="editModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+  <div id="editModal" class="modal-backdrop hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
     <div class="w-full max-w-md hud-card rounded-3xl p-4 space-y-3">
       <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold hud-text">Edit &amp; Requery</h3><button id="closeEditBtn" type="button" class="hud-muted p-1"><i class="fa-solid fa-xmark"></i></button></div>
       <p class="text-xs hud-muted">Fix a typo or rephrase the question. Replaces the card in place.</p>
@@ -833,7 +922,7 @@
     </div>
   </div>
 
-  <div id="followUpSheet" class="hidden fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 backdrop-blur-sm">
+  <div id="followUpSheet" class="modal-backdrop hidden fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 backdrop-blur-sm">
     <div class="w-full max-w-2xl hud-card rounded-t-3xl p-4 pb-6 space-y-3 sheet-animate">
       <div class="w-10 h-1 rounded-full mx-auto bg-slate-400/40"></div>
       <div class="flex items-center justify-between gap-2">
@@ -852,7 +941,7 @@
     </div>
   </div>
 
-  <div id="imageModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Full image preview">
+  <div id="imageModal" class="modal-backdrop hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Full image preview">
     <div class="relative w-full max-w-3xl hud-card rounded-3xl p-3 sm:p-4 space-y-3">
       <div class="flex items-center justify-between gap-2">
         <p id="imageModalCaption" class="text-xs font-bold hud-text truncate"></p>
@@ -867,19 +956,61 @@
     </div>
   </div>
 
-  <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-sm">
+  <div id="settingsModal" class="modal-backdrop hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-sm">
     <div class="w-full max-w-md max-h-[88vh] overflow-y-auto hud-card rounded-3xl p-4 space-y-4">
       <div class="flex items-center justify-between sticky top-0 hud-surface pb-2 border-b hud-border z-10">
         <h3 class="text-sm font-extrabold hud-text">Settings</h3>
         <button id="closeSettingsBtn" type="button" class="hud-muted p-1"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
-      <div class="hud-surface border rounded-2xl p-3 space-y-1.5 text-xs">
-        <div class="flex items-center justify-between"><span class="font-bold hud-text">Gemini API Key</span><span id="apiKeyStatus" class="text-xs font-semibold hud-muted">Fallback mode</span></div>
+      <div class="hud-surface border rounded-2xl p-3 space-y-2.5 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold hud-text">Gemini API Key <span class="font-normal hud-muted">(Primary · Free)</span></span>
+          <span id="apiKeyStatus" class="text-xs font-semibold hud-muted">No-key mode</span>
+        </div>
         <div class="flex gap-1.5">
           <input id="geminiApiKeyInput" type="password" placeholder="AIza..." class="flex-1 min-w-0 hud-card rounded-xl px-2.5 py-1.5 text-xs font-mono hud-text focus:outline-none" />
           <button id="saveApiKeyBtn" type="button" class="px-3 py-1.5 rounded-xl hud-save-pastel font-bold text-xs">Save</button>
         </div>
+
+        <details id="extraProvidersDetails" class="pt-1 border-t hud-border">
+          <summary class="cursor-pointer font-bold pastel-sky select-none py-1">More Free APIs &amp; Fallback Status</summary>
+          <div class="pt-2 space-y-2.5">
+            <p class="text-[11px] hud-muted leading-snug">All optional &amp; free-tier. If any API hits a rate limit or quota, PocketHUD skips it automatically and falls back to the next provider. Zero-key TVMaze, Wikipedia &amp; AniList always stay on.</p>
+
+            <div class="space-y-1">
+              <div class="flex items-center justify-between"><span class="font-semibold hud-text">Groq <span class="hud-muted font-normal">(free, no card)</span></span><span id="status-groq" class="text-[10px] hud-muted font-mono">No key</span></div>
+              <input id="groqApiKeyInput" type="password" placeholder="gsk_..." class="w-full hud-card rounded-xl px-2.5 py-1.5 text-xs font-mono hud-text focus:outline-none" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex items-center justify-between"><span class="font-semibold hud-text">OpenRouter <span class="hud-muted font-normal">(free :free models, no card)</span></span><span id="status-openrouter" class="text-[10px] hud-muted font-mono">No key</span></div>
+              <input id="openrouterApiKeyInput" type="password" placeholder="sk-or-..." class="w-full hud-card rounded-xl px-2.5 py-1.5 text-xs font-mono hud-text focus:outline-none" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex items-center justify-between"><span class="font-semibold hud-text">Cerebras <span class="hud-muted font-normal">(optional fallback)</span></span><span id="status-cerebras" class="text-[10px] hud-muted font-mono">No key</span></div>
+              <input id="cerebrasApiKeyInput" type="password" placeholder="csk-..." class="w-full hud-card rounded-xl px-2.5 py-1.5 text-xs font-mono hud-text focus:outline-none" />
+            </div>
+
+            <div class="space-y-1 pt-1 border-t hud-border">
+              <div class="flex items-center justify-between"><span class="font-semibold hud-text">Tavily Search <span class="hud-muted font-normal">(1k/mo free, no card)</span></span><span id="status-tavily" class="text-[10px] hud-muted font-mono">No key</span></div>
+              <input id="tavilyApiKeyInput" type="password" placeholder="tvly-..." class="w-full hud-card rounded-xl px-2.5 py-1.5 text-xs font-mono hud-text focus:outline-none" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex items-center justify-between"><span class="font-semibold hud-text">Exa Search <span class="hud-muted font-normal">(free Lite tier, no card)</span></span><span id="status-exa" class="text-[10px] hud-muted font-mono">No key</span></div>
+              <input id="exaApiKeyInput" type="password" placeholder="Exa API key..." class="w-full hud-card rounded-xl px-2.5 py-1.5 text-xs font-mono hud-text focus:outline-none" />
+            </div>
+
+            <div id="providerHealthList" class="space-y-1 pt-1 border-t hud-border text-[11px]"></div>
+
+            <div class="flex gap-2 pt-1">
+              <button id="saveAllKeysBtn" type="button" class="flex-1 py-2 rounded-xl hud-save-pastel font-bold text-xs">Save All Keys</button>
+              <button id="resetBreakersBtn" type="button" class="px-3 py-2 rounded-xl hud-card border font-semibold text-xs hud-muted">Reset Limits</button>
+            </div>
+          </div>
+        </details>
       </div>
 
       <div>
@@ -948,7 +1079,7 @@
 
       <section class="hud-surface border rounded-2xl p-3 space-y-2 text-xs">
         <div class="flex items-center justify-between gap-2"><span class="font-bold hud-text">Diagnostics</span><button id="runDiagnosticsBtn" type="button" class="rounded-xl hud-cta-pastel px-3 py-1.5 font-bold">Run checks</button></div>
-        <pre id="diagnosticsOutput" class="whitespace-pre-wrap break-words text-xs hud-muted">Checks device support, storage, network, microphone and app update status.</pre>
+        <pre id="diagnosticsOutput" class="whitespace-pre-wrap break-words text-xs hud-muted">Checks device support, storage, network, microphone and provider fallback status.</pre>
       </section>
 
       <div class="flex gap-2">
@@ -960,13 +1091,19 @@
 
   <script>
     const PocketHUD = (() => {
-      const VERSION = '6.5.10';
+      const VERSION = '6.6.0';
       const SHOW_NOTES_MAX_BULLETS = 50;
-      const MODEL_CANDIDATES = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
+      const MODEL_CANDIDATES = {
+        gemini: ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'],
+        groq: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'],
+        cerebras: ['gpt-oss-120b', 'qwen-3.8-27b'],
+        openrouter: ['openrouter/free'],
+      };
       const STORAGE_KEYS = {
         settings: 'pockethud_v5_settings',
         history: 'pockethud_v5_history',
         session: 'pockethud_v5_session',
+        providers: 'pockethud_v6_providers',
       };
       const DB_NAME = 'pockethud_v6_recovery';
       const DB_STORE = 'snapshots';
@@ -1018,7 +1155,92 @@
 
       const escapeHtml = (str) => String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       const normText = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+      const romajiNorm = (s) => normText(s).replace(/[^a-z0-9\s]/g, ' ').replace(/ou/g, 'o').replace(/uu/g, 'u').replace(/oo/g, 'o').replace(/\s+/g, ' ').trim();
       const makeId = (prefix) => `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const todayISO = () => new Date().toISOString().slice(0, 10);
+      const currentYear = () => new Date().getUTCFullYear();
+      const utcDayKey = () => new Date().toISOString().slice(0, 10);
+      const nextUtcMidnight = () => {
+        const d = new Date();
+        d.setUTCHours(24, 0, 10, 0);
+        return d.getTime();
+      };
+
+      const safeHttpUrl = (raw) => {
+        const s = String(raw || '').trim();
+        if (!s) return '';
+        try {
+          const u = new URL(s);
+          return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : '';
+        } catch {
+          return '';
+        }
+      };
+
+      const domainFromUrl = (raw) => {
+        const valid = safeHttpUrl(raw);
+        if (!valid) return '';
+        try { return new URL(valid).hostname.replace(/^www\./, ''); } catch { return ''; }
+      };
+
+      const normalizeSources = (list) => {
+        const seen = new Set();
+        const out = [];
+        for (const item of Array.isArray(list) ? list : []) {
+          if (!item) continue;
+          const url = safeHttpUrl(typeof item === 'string' ? item : item.url);
+          if (!url) continue;
+          const key = url.replace(/#.*$/, '').replace(/\/$/, '').toLowerCase();
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const domain = domainFromUrl(url);
+          const title = String((typeof item === 'object' ? item.title : '') || domain || 'Source').replace(/\s+/g, ' ').trim().slice(0, 120);
+          out.push({
+            title,
+            url,
+            domain,
+            kind: String((typeof item === 'object' ? item.kind : '') || 'Web').trim().slice(0, 32),
+            retrievedAt: String((typeof item === 'object' ? item.retrievedAt : '') || todayISO()),
+          });
+        }
+        return out;
+      };
+
+      const parseJsonObject = (rawText) => {
+        const s = String(rawText || '').trim();
+        const unfenced = s.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+        try { return JSON.parse(unfenced); } catch {}
+        const match = unfenced.match(/\{[\s\S]*\}/);
+        if (match) return JSON.parse(match[0]);
+        throw new Error('Could not parse JSON response');
+      };
+
+      const fetchWithTimeout = async (url, opts = {}, ms = 6000) => {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), ms);
+        try {
+          return await fetch(url, { ...opts, signal: ctrl.signal });
+        } finally {
+          clearTimeout(t);
+        }
+      };
+
+      const hapticPulse = (pattern) => {
+        try {
+          if (state.settings.haptic && 'vibrate' in navigator) {
+            navigator.vibrate(pattern);
+          }
+        } catch {}
+      };
+
+      const isDateSensitiveQuery = (q) => {
+        const s = normText(q);
+        const yr = currentYear();
+        const yrPattern = new RegExp(`\\b(${yr - 1}|${yr}|${yr + 1})\\b`);
+        return yrPattern.test(s) || /\b(new|newest|latest|current|currently|today|right now|this year|this month|this week|just started|just aired|just released|started airing|airing|upcoming|planned|renewed|cancell?ed|recent|recently|still airing|so far|score|standings|president|ceo|champion|winner|price|stock|weather|news)\b/i.test(s);
+      };
+
+      const isPreambleLine = (line) => /^(?:here(?:'s| is)\b|sure[,!:\s]|below is\b|summary of\b|active notes\b|show notes\b)/i.test(line) && /[:.]$/.test(line);
 
       const RecapFormat = {
         normalize: (raw) => {
@@ -1063,7 +1285,7 @@
             }
             const bulletMatch = rawLine.match(/^(?:[-*•]+|\d+[.)])\s*(.+)$/);
             const text = (bulletMatch ? bulletMatch[1] : rawLine).trim();
-            if (!text || Gemini.isPreambleLine(text)) continue;
+            if (!text || isPreambleLine(text)) continue;
             if (!current) {
               current = { topic: '', bullets: [] };
               groups.push(current);
@@ -1090,6 +1312,66 @@
             for (const b of g.bullets) out.push(`- ${b}`);
           }
           return out;
+        },
+      };
+
+      const Citations = {
+        fromCards: (cards) => {
+          const collected = [];
+          for (const c of Array.isArray(cards) ? cards : []) {
+            if (!c || c.loading || c.isError) continue;
+            const cardSources = normalizeSources(c.sources);
+            if (cardSources.length) {
+              collected.push(...cardSources);
+            } else if (safeHttpUrl(c.sourceUrl) && !/google\.com\/search\?/i.test(c.sourceUrl)) {
+              collected.push(...normalizeSources([{ title: c.sourceLabel || c.title || 'Source', url: c.sourceUrl, kind: c.evidenceKind || 'Source' }]));
+            }
+            if (safeHttpUrl(c.imageSourceUrl)) {
+              collected.push(...normalizeSources([{ title: `${c.imageSubject || c.imageQuery || c.title} (image)`, url: c.imageSourceUrl, kind: 'Image' }]));
+            }
+          }
+          return normalizeSources(collected);
+        },
+        toPlainTextLines: (citations) => citations.map((s, i) => `[${i + 1}] ${s.title} — ${s.url}`),
+        toMarkdownLines: (citations) => citations.map((s, i) => `${i + 1}. [${s.title}](${s.url}) (${s.domain || s.kind || 'Web'})`),
+      };
+
+      const Confidence = {
+        score: ({ isError = false, sources = [], evidenceKind = 'Model Memory', query = '', hasOfficialDb = false, groundedChunkCount = 0 }) => {
+          if (isError) {
+            return { pct: 0, label: 'Error', detail: 'Lookup failed', tone: 'error', dateSensitive: isDateSensitiveQuery(query) };
+          }
+          const dateSensitive = isDateSensitiveQuery(query);
+          const cleanSources = normalizeSources(sources).filter((s) => !/google\.com\/search\?/i.test(s.url));
+          const distinctDomains = new Set(cleanSources.map((s) => s.domain).filter(Boolean)).size;
+          const ek = String(evidenceKind || '').toLowerCase();
+
+          if (hasOfficialDb && (distinctDomains >= 2 || ek.includes('search') || ek.includes('web'))) {
+            return { pct: 94, label: 'High', detail: `Official DB + web (${distinctDomains} sources)`, tone: 'high', dateSensitive };
+          }
+          if (hasOfficialDb) {
+            return { pct: 90, label: 'High', detail: 'Official TVMaze DB', tone: 'high', dateSensitive };
+          }
+          if (ek.includes('google search')) {
+            if (distinctDomains >= 3 || groundedChunkCount >= 3) return { pct: 92, label: 'High', detail: `Google Search · ${Math.max(distinctDomains, groundedChunkCount)} sources`, tone: 'high', dateSensitive };
+            if (distinctDomains >= 2 || groundedChunkCount >= 2) return { pct: 86, label: 'High', detail: `Google Search · ${Math.max(distinctDomains, groundedChunkCount)} sources`, tone: 'high', dateSensitive };
+            if (distinctDomains >= 1 || groundedChunkCount >= 1) return { pct: 74, label: 'Medium', detail: 'Google Search · 1 source', tone: 'medium', dateSensitive };
+          }
+          if (ek.includes('tavily') || ek.includes('exa')) {
+            if (distinctDomains >= 3) return { pct: 88, label: 'High', detail: `${evidenceKind} · ${distinctDomains} sources`, tone: 'high', dateSensitive };
+            if (distinctDomains >= 2) return { pct: 82, label: 'High', detail: `${evidenceKind} · ${distinctDomains} sources`, tone: 'high', dateSensitive };
+            if (distinctDomains >= 1) return { pct: 70, label: 'Medium', detail: `${evidenceKind} · 1 source`, tone: 'medium', dateSensitive };
+          }
+          if (ek.includes('wikipedia') || ek.includes('anilist') || ek.includes('jikan')) {
+            return { pct: dateSensitive ? 62 : 78, label: dateSensitive ? 'Medium' : 'High', detail: `${evidenceKind}${dateSensitive ? ' · check recency' : ''}`, tone: dateSensitive ? 'medium' : 'high', dateSensitive };
+          }
+          if (distinctDomains >= 2) {
+            return { pct: 78, label: 'Medium', detail: `${distinctDomains} cited sources`, tone: 'medium', dateSensitive };
+          }
+          if (dateSensitive) {
+            return { pct: 30, label: 'Low', detail: 'Memory only · pre-cutoff risk', tone: 'low', dateSensitive: true };
+          }
+          return { pct: 58, label: 'Medium', detail: 'Model memory only', tone: 'low', dateSensitive: false };
         },
       };
 
@@ -1150,17 +1432,119 @@
         return { openDB, readJSON, mirrorIDB, readIDB, writeJSON, clearAll };
       })();
 
+      const Providers = (() => {
+        const META = {
+          gemini_search: { label: 'Gemini Search' },
+          gemini: { label: 'Gemini' },
+          groq: { label: 'Groq' },
+          openrouter: { label: 'OpenRouter' },
+          cerebras: { label: 'Cerebras' },
+          tavily: { label: 'Tavily' },
+          exa: { label: 'Exa' },
+        };
+        let health = Storage.readJSON(STORAGE_KEYS.providers, {}) || {};
+        const save = () => Storage.writeJSON(STORAGE_KEYS.providers, health);
+        const ensure = (id) => {
+          const day = utcDayKey();
+          const cur = health[id] && typeof health[id] === 'object' ? health[id] : {};
+          if (cur.dayKey !== day) {
+            cur.dayKey = day;
+            cur.hitsToday = 0;
+          }
+          cur.exhaustedUntil = Number(cur.exhaustedUntil || 0);
+          cur.reason = String(cur.reason || '');
+          cur.lastStatus = Number(cur.lastStatus || 0);
+          health[id] = cur;
+          return cur;
+        };
+        const isAvailable = (id) => {
+          const entry = ensure(id);
+          return Date.now() >= entry.exhaustedUntil;
+        };
+        const recordSuccess = (id) => {
+          const entry = ensure(id);
+          entry.hitsToday = (entry.hitsToday || 0) + 1;
+          entry.exhaustedUntil = 0;
+          entry.reason = '';
+          entry.lastStatus = 200;
+          save();
+        };
+        const parseRetryAfterMs = (res) => {
+          const raw = res?.headers?.get?.('retry-after');
+          if (!raw) return 0;
+          const secs = Number(raw);
+          if (!Number.isNaN(secs) && secs > 0) return Math.min(secs * 1000, 24 * 3600 * 1000);
+          const dt = Date.parse(raw);
+          if (!Number.isNaN(dt) && dt > Date.now()) return Math.min(dt - Date.now(), 24 * 3600 * 1000);
+          return 0;
+        };
+        const trip = (id, status, message, res = null) => {
+          const entry = ensure(id);
+          const msg = String(message || 'Unavailable').slice(0, 140);
+          const lower = msg.toLowerCase();
+          let cooldownMs = 60 * 1000;
+          if (status === 401 || status === 402 || status === 403 || /billing|payment|credit|invalid api key|api_key_invalid|permission/i.test(lower)) {
+            cooldownMs = 24 * 3600 * 1000;
+          } else if (status === 429) {
+            const ra = parseRetryAfterMs(res);
+            if (ra > 0) cooldownMs = ra;
+            else if (/per day|daily|quota|rpd|tpd|exhausted|exceeded your current|monthly/i.test(lower)) {
+              cooldownMs = Math.max(30 * 60 * 1000, nextUtcMidnight() - Date.now());
+            } else {
+              cooldownMs = 90 * 1000;
+            }
+          } else if (status === 400 && id === 'gemini_search') {
+            cooldownMs = 24 * 3600 * 1000;
+          } else if (status >= 500 || status === 0) {
+            cooldownMs = 45 * 1000;
+          }
+          entry.exhaustedUntil = Date.now() + cooldownMs;
+          entry.lastStatus = Number(status || 0);
+          entry.reason = msg;
+          save();
+        };
+        const clear = (id) => {
+          if (id) delete health[id];
+          else health = {};
+          save();
+        };
+        const formatStatus = (id, hasKey) => {
+          if (!hasKey) return { state: 'empty', text: 'No key' };
+          const entry = ensure(id);
+          const remMs = entry.exhaustedUntil - Date.now();
+          if (remMs <= 0) return { state: 'ready', text: entry.hitsToday ? `Ready (${entry.hitsToday} today)` : 'Ready' };
+          const remMin = Math.ceil(remMs / 60000);
+          const wait = remMs < 90000 ? `${Math.ceil(remMs / 1000)}s` : remMin < 120 ? `${remMin}m` : `${Math.round(remMin / 60)}h`;
+          const blocked = entry.lastStatus === 401 || entry.lastStatus === 402 || entry.lastStatus === 403;
+          return { state: blocked ? 'blocked' : 'cooldown', text: `${blocked ? 'Paused' : 'Limit'} (${wait})` };
+        };
+        const listIds = () => Object.keys(META);
+        const label = (id) => META[id]?.label || id;
+        const reload = () => { health = Storage.readJSON(STORAGE_KEYS.providers, {}) || {}; };
+        return { isAvailable, recordSuccess, trip, clear, formatStatus, listIds, label, reload };
+      })();
+
       const defaultSettings = () => ({
         theme: 'cloud', accent: 'sky', layout: 'accordion', fontSize: 'normal',
-        cooldown: 6, haptic: true, wakeLock: false, apiKey: '', customTriggers: [],
+        cooldown: 6, haptic: true, wakeLock: false,
+        apiKey: '', groqApiKey: '', openrouterApiKey: '', cerebrasApiKey: '', tavilyApiKey: '', exaApiKey: '',
+        customTriggers: [],
       });
 
       const normalizeSettings = (raw) => {
         const merged = { ...defaultSettings(), ...(raw && typeof raw === 'object' ? raw : {}) };
         if (!ACCENT_OPTIONS.some((a) => a.id === merged.accent)) merged.accent = 'sky';
         merged.layout = 'accordion';
+        ['apiKey', 'groqApiKey', 'openrouterApiKey', 'cerebrasApiKey', 'tavilyApiKey', 'exaApiKey'].forEach((k) => {
+          merged[k] = String(merged[k] || '').trim();
+        });
         return merged;
       };
+
+      const stripApiKeys = (s) => ({
+        ...normalizeSettings(s),
+        apiKey: '', groqApiKey: '', openrouterApiKey: '', cerebrasApiKey: '', tavilyApiKey: '', exaApiKey: '',
+      });
 
       const createEmptySession = () => ({
         id: makeId('sess'),
@@ -1182,7 +1566,11 @@
         }));
         const cards = (Array.isArray(s.cards) ? s.cards : [])
           .filter((c) => !c.deletedPlaceholder)
-          .map((c) => ({ ...c, followUps: Array.isArray(c.followUps) ? c.followUps.slice(0, 3) : [] }));
+          .map((c) => ({
+            ...c,
+            followUps: Array.isArray(c.followUps) ? c.followUps.slice(0, 3) : [],
+            sources: normalizeSources(c.sources?.length ? c.sources : (safeHttpUrl(c.sourceUrl) ? [{ title: c.sourceLabel || c.title || 'Source', url: c.sourceUrl, kind: c.evidenceKind || 'Source' }] : [])),
+          }));
         const dismissedSet = new Set(Array.isArray(s.dismissedLineIds) ? s.dismissedLineIds : []);
         if (Array.isArray(s.dismissedTranscriptIndices)) {
           for (const idx of s.dismissedTranscriptIndices) {
@@ -1207,6 +1595,7 @@
         session: normalizeSession(Storage.readJSON(STORAGE_KEYS.session, null)),
         undoQueue: new Map(),
         expandedAccordionIds: new Set(),
+        cooldownInterval: null,
         listening: false,
         muted: false,
         typeLineOpen: false,
@@ -1256,18 +1645,25 @@
           if (idx === -1) return;
           if (!SessionView.isCardExpanded(cardId, idx)) return;
           const [card] = state.session.cards.splice(idx, 1);
+          const wasExpanded = state.expandedAccordionIds.has(cardId);
           state.expandedAccordionIds.delete(cardId);
 
           const dismissed = SessionView.dismissedSet();
-          if (card.sourceLineId) dismissed.add(card.sourceLineId);
+          const newlyDismissed = [];
+          if (card.sourceLineId && !dismissed.has(card.sourceLineId)) {
+            dismissed.add(card.sourceLineId);
+            newlyDismissed.push(card.sourceLineId);
+          }
           const qNorm = normText(card.query);
           if (qNorm) {
             state.session.transcript
-              .filter((l) => normText(l.text) === qNorm)
-              .forEach((l) => dismissed.add(l.id));
+              .filter((l) => normText(l.text) === qNorm && !dismissed.has(l.id))
+              .forEach((l) => { dismissed.add(l.id); newlyDismissed.push(l.id); });
           }
           state.session.dismissedLineIds = [...dismissed];
 
+          const prevRecap = state.session.recap ? JSON.parse(JSON.stringify(state.session.recap)) : null;
+          const prevRecapStale = Boolean(state.session.recapStale);
           if (Array.isArray(state.session.recap)) {
             const needles = [card.title, card.query, card.verdict].map(normText).filter((s) => s.length >= 4);
             const filtered = state.session.recap
@@ -1282,12 +1678,33 @@
           }
 
           const timer = setTimeout(() => state.undoQueue.delete(cardId), 7000);
-          state.undoQueue.set(cardId, { card, index: idx, timer });
+          state.undoQueue.set(cardId, { card, index: idx, wasExpanded, newlyDismissed, prevRecap, prevRecapStale, timer });
 
+          hapticPulse([28]);
           SessionView.persist();
           SessionView.syncHistory(false);
           UI.renderAll();
-          UI.toast('Card removed from Live & Notes.', 'info');
+          UI.toast('Card removed.', 'info', { label: 'Undo', onAction: () => SessionView.undoDelete(cardId) }, 7000);
+        },
+        undoDelete: (cardId) => {
+          const entry = state.undoQueue.get(cardId);
+          if (!entry) return;
+          clearTimeout(entry.timer);
+          state.undoQueue.delete(cardId);
+          const insertAt = Math.min(entry.index, state.session.cards.length);
+          state.session.cards.splice(insertAt, 0, entry.card);
+          if (entry.wasExpanded) state.expandedAccordionIds.add(cardId);
+          if (entry.newlyDismissed.length) {
+            const restoreSet = new Set(entry.newlyDismissed);
+            state.session.dismissedLineIds = (state.session.dismissedLineIds || []).filter((id) => !restoreSet.has(id));
+          }
+          state.session.recap = entry.prevRecap;
+          state.session.recapStale = entry.prevRecapStale;
+          hapticPulse([18]);
+          SessionView.persist();
+          SessionView.syncHistory(false);
+          UI.renderAll();
+          UI.toast('Card restored.', 'success');
         },
       };
 
@@ -1295,15 +1712,14 @@
         merged: () => {
           const out = { verify: [...DEFAULT_TRIGGERS.verify], explain: [...DEFAULT_TRIGGERS.explain], visual: [...DEFAULT_TRIGGERS.visual], lookup: [...DEFAULT_TRIGGERS.lookup] };
           for (const t of state.settings.customTriggers || []) {
-            if (out[t.category]) out[t.category].push(t.phrase.toLowerCase());
+            if (out[t.category] && t.phrase) out[t.category].push(String(t.phrase).toLowerCase());
           }
           return out;
         },
         detect: (line) => {
           const clean = String(line || '').trim();
           const lower = clean.toLowerCase();
-          const words = clean.split(/\s+/).filter(Boolean);
-          const wordCount = words.length;
+          const wordCount = clean.split(/\s+/).filter(Boolean).length;
           const all = Triggers.merged();
 
           const priorityOrder = ['verify', 'visual', 'lookup', 'explain'];
@@ -1328,31 +1744,51 @@
           return null;
         },
         highlight: (text) => {
-          let safe = escapeHtml(text);
-          const all = Object.values(Triggers.merged()).flat().sort((a, b) => b.length - a.length);
-          for (const p of all) {
-            const esc = p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            safe = safe.replace(new RegExp(`(^|[^a-zA-Z0-9'])(${esc})(?=$|[^a-zA-Z0-9'])`, 'gi'), '$1<span class="trigger-pill">$2</span>');
+          const raw = String(text || '');
+          if (!raw) return '';
+          const phrases = [...new Set(Object.values(Triggers.merged()).flat().map((p) => p.trim()).filter(Boolean))]
+            .sort((a, b) => b.length - a.length);
+          if (!phrases.length) return escapeHtml(raw);
+          const union = phrases.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+          const re = new RegExp(`(^|[^a-zA-Z0-9'])(${union})(?=$|[^a-zA-Z0-9'])`, 'gi');
+          let out = '';
+          let lastIdx = 0;
+          let m;
+          while ((m = re.exec(raw)) !== null) {
+            const fullStart = m.index;
+            const prefix = m[1] || '';
+            const hit = m[2] || '';
+            out += escapeHtml(raw.slice(lastIdx, fullStart + prefix.length));
+            out += `<span class="trigger-pill">${escapeHtml(hit)}</span>`;
+            lastIdx = fullStart + prefix.length + hit.length;
+            if (re.lastIndex === m.index) re.lastIndex++;
           }
-          return safe;
+          out += escapeHtml(raw.slice(lastIdx));
+          return out;
         },
       };
 
       const Media = {
         fetchJSON: async (url, opts = {}, ms = 4500) => {
-          const ctrl = new AbortController();
-          const t = setTimeout(() => ctrl.abort(), ms);
           try {
-            const r = await fetch(url, { ...opts, signal: ctrl.signal });
+            const r = await fetchWithTimeout(url, opts, ms);
             return r.ok ? r.json() : null;
           } catch { return null; }
-          finally { clearTimeout(t); }
         },
-        badUrl: (u) => /\.svg(\?|$)|logo|wordmark|icon|flag|stub|placeholder|default_avatar|symbol/i.test(String(u || '')),
+        badUrl: (u) => /\.svg(\?|$)|logo|wordmark|icon|flag|stub|placeholder|default_avatar|default\.jpg|questionmark|apple-touch-icon|symbol/i.test(String(u || '')),
         hasAppearanceIntent: (q, cat) => (cat === 'visual' && !/\b(where is|where was|where are|where did)\b/i.test(q)) ||
-          /\b(what|how)\s+(does|do|did|would)\s+.+?\s+look(s)?\s+like\b|\b(appearance|uniform|outfit|costume|armor|design|colors?|skin|plumage|fur)\b|\b(photo|picture|image|portrait|screenshot)\s+of\b|\b(show me|pull up|pull that up)\b/i.test(q),
-        guessSubject: (q) => (q.match(/what does (?:a |an |the )?(.+?) look like/i)?.[1] || q.match(/(?:show me|pull up|picture of|photo of) (?:a |an |the )?(.+)/i)?.[1] || '').replace(/[?!.]+$/, '').trim(),
-        guessKind: (q) => /\b(anime|manga|character|vtuber|clevatess|shonen|isekai|teen titans)\b/i.test(q) ? 'anime' : 'general',
+          /\b(what|how)\s+(does|do|did|would)\s+.+?\s+look(s)?\s+like\b|\b(appearance|uniform|outfit|costume|armor|design|colors?|skin|plumage|fur|character|anime|manga)\b|\b(photo|picture|image|portrait|screenshot)\s+of\b|\b(show me|pull up|pull that up)\b/i.test(q),
+        guessSubject: (q) => (
+          q.match(/what does (?:a |an |the )?(.+?) look like/i)?.[1]
+          || q.match(/(?:show me|pull up|picture of|photo of) (?:a |an |the )?(.+)/i)?.[1]
+          || q.match(/who (?:is|was) (?:a |an |the )?(.+)/i)?.[1]
+          || ''
+        ).replace(/[?!.]+$/, '').trim(),
+        guessKind: (q) => {
+          if (/\b(character|look like|appearance|cosplay)\b/i.test(q) && /\b(anime|manga|from|in|shonen|isekai|series|show)\b/i.test(q)) return 'character';
+          if (/\b(anime|manga|vtuber|shonen|isekai)\b/i.test(q)) return 'anime';
+          return 'general';
+        },
         sanitizeSubject: (s) => String(s || '')
           .replace(/\b(what|how)\s+(does|do|did)\s+/i, '')
           .replace(/\s+look(s)?\s+like\b/i, '')
@@ -1362,41 +1798,420 @@
           .replace(/[?!.]+$/g, '')
           .replace(/\s+/g, ' ')
           .trim(),
-        resolve: async (imageQuery, kind, fallbackQuery) => {
-          if (!navigator.onLine || kind === 'none') return '';
-          const subjects = [...new Set([Media.sanitizeSubject(imageQuery), Media.sanitizeSubject(fallbackQuery)].filter(Boolean))];
-          for (const subj of subjects) {
-            if (kind === 'anime') {
-              const ani = await Media.fetchJSON('https://graphql.anilist.co', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                body: JSON.stringify({ query: 'query($s:String){Character(search:$s){image{large}}Media(search:$s,type:ANIME){coverImage{extraLarge}}}', variables: { s: subj } }),
-              });
-              const aniUrl = ani?.data?.Character?.image?.large || ani?.data?.Media?.coverImage?.extraLarge || '';
-              if (aniUrl && !Media.badUrl(aniUrl)) return aniUrl;
-            }
-            const summary = await Media.fetchJSON(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(subj)}`);
-            const sumUrl = summary?.thumbnail?.source || summary?.originalimage?.source || '';
-            if (sumUrl && !Media.badUrl(sumUrl)) return sumUrl;
-
-            const search = await Media.fetchJSON(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(subj)}&format=json&origin=*`);
-            const title = search?.query?.search?.[0]?.title;
-            if (title) {
-              const hit = await Media.fetchJSON(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
-              const hitUrl = hit?.thumbnail?.source || '';
-              if (hitUrl && !Media.badUrl(hitUrl)) return hitUrl;
+        splitSubjectAndSeries: (raw) => {
+          const s = String(raw || '').trim();
+          const pipeMatch = s.match(/^(.+?)\s*\|\s*(.+)$/);
+          if (pipeMatch) return { subject: pipeMatch[1].trim(), series: pipeMatch[2].trim() };
+          const fromMatch = s.match(/^(.+?)\s+(?:from|in)\s+(?:the\s+)?(?:anime|manga|show|series)?\s*(.+)$/i);
+          if (fromMatch) return { subject: fromMatch[1].trim(), series: fromMatch[2].trim() };
+          return { subject: s, series: '' };
+        },
+        nameScore: (targetRaw, candidateNames = []) => {
+          const target = romajiNorm(targetRaw);
+          if (!target) return 0;
+          const targetTokens = target.split(' ').filter(Boolean);
+          let best = 0;
+          for (const rawName of candidateNames) {
+            const name = romajiNorm(rawName);
+            if (!name) continue;
+            if (name === target) return 100;
+            const nameTokens = name.split(' ').filter(Boolean);
+            const allTargetInName = targetTokens.every((t) => nameTokens.some((nt) => nt === t || (t.length >= 4 && nt.startsWith(t))));
+            const allNameInTarget = nameTokens.every((nt) => targetTokens.some((t) => t === nt));
+            if (allTargetInName && targetTokens.length === nameTokens.length) best = Math.max(best, 95);
+            else if (allTargetInName) best = Math.max(best, targetTokens.length >= 2 ? 90 : 75);
+            else if (allNameInTarget && nameTokens.length >= 1) best = Math.max(best, 72);
+            else {
+              const overlap = targetTokens.filter((t) => nameTokens.includes(t)).length;
+              if (overlap > 0) best = Math.max(best, Math.round((overlap / Math.max(targetTokens.length, nameTokens.length)) * 65));
             }
           }
-          return '';
+          return best;
+        },
+        seriesScore: (targetSeriesRaw, mediaNodes = []) => {
+          const target = romajiNorm(targetSeriesRaw);
+          if (!target) return 0;
+          const targetTokens = target.split(' ').filter((t) => t.length >= 2 && !['the', 'of', 'no', 'to', 'and'].includes(t));
+          let best = 0;
+          for (const node of mediaNodes) {
+            const titles = [node?.title?.english, node?.title?.romaji, node?.title?.native].filter(Boolean);
+            for (const rawTitle of titles) {
+              const t = romajiNorm(rawTitle);
+              if (!t) continue;
+              if (t === target || t.includes(target) || target.includes(t)) return 120;
+              const overlap = targetTokens.filter((tok) => t.includes(tok)).length;
+              if (overlap > 0 && targetTokens.length > 0) {
+                best = Math.max(best, Math.round((overlap / targetTokens.length) * 100));
+              }
+            }
+          }
+          return best;
+        },
+        resolveAniListCharacter: async (charName, seriesName = '') => {
+          const queries = [...new Set([charName, charName.replace(/\s+/g, ' ').trim()].filter(Boolean))];
+          for (const qName of queries) {
+            const gql = 'query($c:String){Page(perPage:10){characters(search:$c,sort:FAVOURITES_DESC){name{full native alternative}image{large medium}siteUrl media(perPage:6){nodes{title{romaji english}type}}}}}';
+            const data = await Media.fetchJSON('https://graphql.anilist.co', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              body: JSON.stringify({ query: gql, variables: { c: qName } }),
+            }, 5000);
+            const chars = data?.data?.Page?.characters || [];
+            if (!chars.length) continue;
+
+            const scored = chars.map((ch, idx) => {
+              const names = [ch?.name?.full, ...(Array.isArray(ch?.name?.alternative) ? ch.name.alternative : [])].filter(Boolean);
+              const nScore = Media.nameScore(qName, names);
+              const sScore = seriesName ? Media.seriesScore(seriesName, ch?.media?.nodes || []) : 0;
+              const imgUrl = ch?.image?.large || ch?.image?.medium || '';
+              if (!imgUrl || Media.badUrl(imgUrl)) return { score: -1, url: '' };
+              if (nScore < 60) return { score: -1, url: '' };
+              if (seriesName && sScore < 40 && chars.length > 1) return { score: -1, url: '' };
+              return {
+                score: nScore + sScore + Math.max(0, 10 - idx),
+                url: imgUrl,
+                sourceUrl: safeHttpUrl(ch?.siteUrl || ''),
+                matchedName: ch?.name?.full || qName,
+                via: 'AniList',
+              };
+            }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score);
+
+            if (scored.length) return scored[0];
+          }
+          return null;
+        },
+        resolveJikanCharacter: async (charName, seriesName = '') => {
+          const data = await Media.fetchJSON(`https://api.jikan.moe/v4/characters?q=${encodeURIComponent(charName)}&limit=6&order_by=favorites&sort=desc`, {}, 3500);
+          const chars = Array.isArray(data?.data) ? data.data : [];
+          const scored = chars.map((ch, idx) => {
+            const names = [ch?.name, ...(Array.isArray(ch?.nicknames) ? ch.nicknames : [])].filter(Boolean);
+            const nScore = Media.nameScore(charName, names);
+            const imgUrl = ch?.images?.jpg?.image_url || ch?.images?.webp?.image_url || '';
+            if (!imgUrl || Media.badUrl(imgUrl) || nScore < 70) return { score: -1 };
+            const aboutHit = seriesName && normText(ch?.about || '').includes(normText(seriesName)) ? 60 : 0;
+            return {
+              score: nScore + aboutHit + Math.max(0, 6 - idx),
+              url: imgUrl,
+              sourceUrl: safeHttpUrl(ch?.url || ''),
+              matchedName: ch?.name || charName,
+              via: 'Jikan',
+            };
+          }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score);
+          return scored[0] || null;
+        },
+        resolveAniListAnime: async (title) => {
+          const data = await Media.fetchJSON('https://graphql.anilist.co', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+              query: 'query($s:String){Media(search:$s,type:ANIME){title{romaji english}coverImage{extraLarge large}siteUrl}}',
+              variables: { s: title },
+            }),
+          }, 4500);
+          const m = data?.data?.Media;
+          const imgUrl = m?.coverImage?.extraLarge || m?.coverImage?.large || '';
+          if (imgUrl && !Media.badUrl(imgUrl)) {
+            return { url: imgUrl, sourceUrl: safeHttpUrl(m?.siteUrl || ''), matchedName: m?.title?.english || m?.title?.romaji || title, via: 'AniList' };
+          }
+          return null;
+        },
+        resolveWikipediaImage: async (subj) => {
+          const summary = await Media.fetchJSON(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(subj)}`, {}, 4000);
+          const sumUrl = summary?.thumbnail?.source || summary?.originalimage?.source || '';
+          if (sumUrl && !Media.badUrl(sumUrl)) {
+            return { url: sumUrl, sourceUrl: safeHttpUrl(summary?.content_urls?.desktop?.page || ''), matchedName: summary?.title || subj, via: 'Wikipedia' };
+          }
+          const search = await Media.fetchJSON(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(subj)}&format=json&origin=*`, {}, 4000);
+          const title = search?.query?.search?.[0]?.title;
+          if (title) {
+            const hit = await Media.fetchJSON(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`, {}, 4000);
+            const hitUrl = hit?.thumbnail?.source || hit?.originalimage?.source || '';
+            if (hitUrl && !Media.badUrl(hitUrl)) {
+              return { url: hitUrl, sourceUrl: safeHttpUrl(hit?.content_urls?.desktop?.page || ''), matchedName: hit?.title || title, via: 'Wikipedia' };
+            }
+          }
+          return null;
+        },
+        resolve: async (imageSubject, kind = 'general', fallbackQuery = '', imageSeries = '') => {
+          if (!navigator.onLine || kind === 'none') return { url: '', sourceUrl: '', via: '', matchedName: '' };
+          const rawSubj = String(imageSubject || '').trim();
+          const split = Media.splitSubjectAndSeries(rawSubj);
+          const cleanChar = Media.sanitizeSubject(split.subject || Media.guessSubject(fallbackQuery));
+          const series = String(imageSeries || split.series || '').trim();
+
+          // Strict character mode: AniList Page.characters -> Jikan characters. NEVER fall back to anime poster!
+          if (kind === 'character') {
+            if (cleanChar) {
+              const ani = await Media.resolveAniListCharacter(cleanChar, series);
+              if (ani?.url) return ani;
+              const jik = await Media.resolveJikanCharacter(cleanChar, series);
+              if (jik?.url) return jik;
+              // As a last safe resort for non-anime TV/comic characters, try Wikipedia with character + series
+              const wikiQ = series ? `${cleanChar} ${series}` : cleanChar;
+              const wiki = await Media.resolveWikipediaImage(wikiQ);
+              if (wiki?.url && !/poster|logo|cover/i.test(wiki.url)) return wiki;
+            }
+            return { url: '', sourceUrl: '', via: '', matchedName: '' };
+          }
+
+          const subjects = [...new Set([Media.sanitizeSubject(rawSubj), Media.sanitizeSubject(fallbackQuery)].filter(Boolean))];
+          for (const subj of subjects) {
+            if (kind === 'anime') {
+              // If the user actually meant a character without saying so, try character lookup first!
+              const aniChar = await Media.resolveAniListCharacter(subj, series);
+              if (aniChar?.url) return aniChar;
+              const aniShow = await Media.resolveAniListAnime(subj);
+              if (aniShow?.url) return aniShow;
+            }
+            const wiki = await Media.resolveWikipediaImage(subj);
+            if (wiki?.url) return wiki;
+          }
+          return { url: '', sourceUrl: '', via: '', matchedName: '' };
         },
       };
 
-      const Gemini = {
+      const Evidence = {
+        isTvQuery: (q) => /\b(episode|episodes|season|seasons|show|series|tv|hbo|hbo max|netflix|disney\+?|apple tv|hulu|prime video|amazon prime|peacock|paramount\+?|amc|fx|showtime|air|airing|airs|premiered?|finale|renewed|cancell?ed|canceled|cast|showrunner)\b/i.test(String(q || '')),
+        detectNetworkHint: (q) => {
+          const m = String(q || '').match(/\b(hbo max|hbo|netflix|disney\+|disney|apple tv\+|apple tv|hulu|prime video|amazon prime|peacock|paramount\+|paramount|amc|fx|showtime|bbc|syfy|starz|cw)\b/i);
+          return m ? m[1].toLowerCase() : '';
+        },
+        extractShowCandidates: (q) => {
+          const raw = String(q || '').replace(/[?!.]+$/g, '').trim();
+          const cands = [];
+          const stripped = raw
+            .replace(/\bseason\s*\d+\b/gi, ' ')
+            .replace(/\b(how many|episodes?|seasons?|does|did|do|is|are|was|were|will|has|have|planned|scheduled|for|the|first|second|third|fourth|fifth|new|newest|latest|upcoming|that|just|started|starting|start|airing|aired|air|airs|premiere[sd]?|release[sd]?|coming out|out|on|in|at|of|tv|show|series|hbo max|hbo|netflix|disney\+?|disney|apple tv\+?|apple tv|hulu|prime video|amazon prime|peacock|paramount\+?|paramount|when|who|what|why|where|renewed|cancell?ed|canceled|finale|cast|many|much|total|about|currently|now|today|this year|202\d)\b/gi, ' ')
+            .replace(/\s+\d{1,2}\s*$/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+          if (stripped) cands.push(stripped);
+
+          const p1 = raw.match(/\b(?:the\s+)?(?:new|upcoming|latest|current|recent)?\s*(.+?)\s+(?:tv\s+show|tv\s+series|show|series|drama|comedy|miniseries)\b/i);
+          if (p1?.[1]) cands.push(p1[1]);
+          const p2 = raw.match(/\b(?:for|of|in)\s+(?:the\s+)?(?:new\s+)?(.+?)(?:\s+season\s*\d+|\s+that\b|\s+on\s+|\s+episode|$)/i);
+          if (p2?.[1]) cands.push(p2[1]);
+
+          const cleanCand = (c) => String(c || '')
+            .replace(/^(?:(?:how many episodes does|how many seasons does|when does|what is|who is in|does|did|do|is|are|about|for|of|in|the|new|newest|latest|upcoming|recent|current|first|second|third)\s+)+/i, '')
+            .replace(/\b(?:that just started.*|have planned.*|season\s*\d*|episodes?)$/i, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+
+          return [...new Set(
+            cands
+              .map(cleanCand)
+              .filter((c) => c.length >= 2 && c.length <= 64 && !/^(?:first|second|third|fourth|fifth|next|last|new|this|that|it|season|show|series|episode|episodes|one|two)$/i.test(c))
+          )].slice(0, 3);
+        },
+        fetchTVMaze: async (query) => {
+          if (!navigator.onLine || !Evidence.isTvQuery(query)) return null;
+          const candidates = Evidence.extractShowCandidates(query);
+          const networkHint = Evidence.detectNetworkHint(query);
+          const wantsRecent = isDateSensitiveQuery(query);
+
+          const seenIds = new Set();
+          let allHits = [];
+          for (const cand of candidates) {
+            const hits = await Media.fetchJSON(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(cand)}`, {}, 4500);
+            if (Array.isArray(hits)) {
+              for (const h of hits.slice(0, 8)) {
+                if (h?.show?.id && !seenIds.has(h.show.id)) {
+                  seenIds.add(h.show.id);
+                  allHits.push({ show: h.show, tvScore: h.score || 0, cand });
+                }
+              }
+            }
+            if (allHits.some((h) => normText(h.show.name) === normText(cand))) break;
+          }
+          if (!allHits.length) return null;
+
+          const scored = allHits.map(({ show, tvScore, cand }) => {
+            const nameNorm = normText(show.name);
+            const candNorm = normText(cand);
+            let score = tvScore * 10;
+            if (nameNorm === candNorm) score += 120;
+            else if (nameNorm.includes(candNorm) || candNorm.includes(nameNorm)) score += 60;
+            else score += 10;
+            // Penalize companion/doc shows if clean title matches another candidate
+            if (/:\s*|unearthed|aftershow|behind the|baking|podcast/i.test(show.name) && !/unearthed|aftershow|baking|podcast/i.test(query)) score -= 45;
+            const net = normText(show?.network?.name || show?.webChannel?.name || '');
+            if (networkHint && net.includes(networkHint.replace('+', ''))) score += 95;
+            const premYear = Number((show.premiered || '').slice(0, 4)) || 0;
+            if (wantsRecent && premYear >= currentYear() - 1) score += 55;
+            if (wantsRecent && show.status === 'Running') score += 25;
+            return { show, score };
+          }).sort((a, b) => b.score - a.score);
+
+          const best = scored[0]?.show;
+          if (!best || scored[0].score < 40) return null;
+
+          const detail = await Media.fetchJSON(`https://api.tvmaze.com/shows/${best.id}?embed[]=seasons&embed[]=episodes`, {}, 4500);
+          if (!detail) return null;
+
+          const netName = detail?.network?.name || detail?.webChannel?.name || 'Unknown network';
+          const seasons = Array.isArray(detail?._embedded?.seasons) ? detail._embedded.seasons : [];
+          const episodes = Array.isArray(detail?._embedded?.episodes) ? detail._embedded.episodes : [];
+          const seasonLines = seasons.slice(0, 6).map((sn) => {
+            const snEps = episodes.filter((e) => e.season === sn.number);
+            const count = sn.episodeOrder || snEps.length || 'TBA';
+            return `Season ${sn.number}: ${count} episodes${sn.premiereDate ? ` (premiere ${sn.premiereDate})` : ''}`;
+          });
+          const today = todayISO();
+          const airedCount = episodes.filter((e) => e.airdate && e.airdate <= today).length;
+          const nextEp = episodes.find((e) => e.airdate && e.airdate > today);
+          const firstEp = episodes[0];
+
+          const snippetParts = [
+            `Official TVMaze record for "${detail.name}" (${netName})`,
+            `Status: ${detail.status || 'Unknown'}${detail.premiered ? ` | Premiered: ${detail.premiered}` : ''}`,
+            ...seasonLines,
+          ];
+          if (firstEp) snippetParts.push(`Ep 1: "${firstEp.name}" (${firstEp.airdate || 'TBA'})`);
+          if (episodes.length) snippetParts.push(`Aired as of ${today}: ${airedCount}/${episodes.length} listed episodes`);
+          if (nextEp) snippetParts.push(`Next episode: S${nextEp.season}E${nextEp.number} "${nextEp.name}" (${nextEp.airdate})`);
+
+          const sourceUrl = safeHttpUrl(detail.url || `https://www.tvmaze.com/shows/${detail.id}`);
+          const s1 = seasons.find((sn) => sn.number === 1);
+          const s1Count = s1?.episodeOrder || episodes.filter((e) => e.season === 1).length || null;
+
+          return {
+            kind: 'TVMaze',
+            text: snippetParts.join('\n'),
+            shortVerdict: s1Count ? `${s1Count} episodes (Season 1) · ${netName}` : `${detail.status || 'TV Show'} · ${netName}`,
+            bullets: snippetParts.slice(1, 5),
+            title: `${detail.name} (${netName})`,
+            imageUrl: !Media.badUrl(detail?.image?.medium || detail?.image?.original || '') ? (detail?.image?.medium || detail?.image?.original || '') : '',
+            sources: sourceUrl ? [{ title: `${detail.name} — TVMaze`, url: sourceUrl, domain: 'tvmaze.com', kind: 'TVMaze', retrievedAt: today }] : [],
+          };
+        },
+        fetchTavily: async (query) => {
+          const key = state.settings.tavilyApiKey;
+          if (!navigator.onLine || !key || !Providers.isAvailable('tavily')) return null;
+          try {
+            const res = await fetchWithTimeout('https://api.tavily.com/search', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${key}`,
+              },
+              body: JSON.stringify({
+                query,
+                search_depth: 'basic',
+                max_results: 5,
+                include_answer: true,
+              }),
+            }, 6500);
+            if (!res.ok) {
+              const raw = await res.text().catch(() => '');
+              Providers.trip('tavily', res.status, raw || `HTTP ${res.status}`, res);
+              return null;
+            }
+            const data = await res.json();
+            Providers.recordSuccess('tavily');
+            const results = Array.isArray(data?.results) ? data.results : [];
+            const sources = normalizeSources(results.map((r) => ({ title: r.title || r.url, url: r.url, kind: 'Tavily' })));
+            const textLines = [];
+            if (data?.answer) textLines.push(`Search answer: ${String(data.answer).trim()}`);
+            for (const r of results.slice(0, 5)) {
+              const pub = r.published_date ? ` [${String(r.published_date).slice(0, 10)}]` : '';
+              textLines.push(`- ${r.title || 'Result'}${pub} (${domainFromUrl(r.url)}): ${String(r.content || '').replace(/\s+/g, ' ').slice(0, 360)}`);
+            }
+            if (!textLines.length) return null;
+            return { kind: 'Tavily Web', text: textLines.join('\n'), sources, answer: data?.answer || '', results };
+          } catch (err) {
+            Providers.trip('tavily', 0, err?.message || 'Network/CORS error');
+            return null;
+          }
+        },
+        fetchExa: async (query) => {
+          const key = state.settings.exaApiKey;
+          if (!navigator.onLine || !key || !Providers.isAvailable('exa')) return null;
+          try {
+            const res = await fetchWithTimeout('https://api.exa.ai/search', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-api-key': key,
+              },
+              body: JSON.stringify({
+                query,
+                numResults: 5,
+                type: 'auto',
+                contents: { text: { maxCharacters: 400 } },
+              }),
+            }, 6500);
+            if (!res.ok) {
+              const raw = await res.text().catch(() => '');
+              Providers.trip('exa', res.status, raw || `HTTP ${res.status}`, res);
+              return null;
+            }
+            const data = await res.json();
+            Providers.recordSuccess('exa');
+            const results = Array.isArray(data?.results) ? data.results : [];
+            const sources = normalizeSources(results.map((r) => ({ title: r.title || r.url, url: r.url, kind: 'Exa' })));
+            const textLines = results.slice(0, 5).map((r) => {
+              const pub = r.publishedDate ? ` [${String(r.publishedDate).slice(0, 10)}]` : '';
+              return `- ${r.title || 'Result'}${pub} (${domainFromUrl(r.url)}): ${String(r.text || '').replace(/\s+/g, ' ').slice(0, 360)}`;
+            });
+            if (!textLines.length) return null;
+            return { kind: 'Exa Web', text: textLines.join('\n'), sources, results };
+          } catch (err) {
+            Providers.trip('exa', 0, err?.message || 'Network/CORS error');
+            return null;
+          }
+        },
+        fetchWikipedia: async (query) => {
+          if (!navigator.onLine) return null;
+          const clean = String(query || '').replace(/\b(who|what|where|when|why|how|is|was|are|were|does|did|do|the|a|an|explain|tell me about|fact check|verify|look like)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+          if (!clean || clean.length < 2) return null;
+          const search = await Media.fetchJSON(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(clean)}&srlimit=3&format=json&origin=*`, {}, 4000);
+          const title = search?.query?.search?.[0]?.title;
+          if (!title) return null;
+          const sum = await Media.fetchJSON(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`, {}, 4000);
+          const extract = String(sum?.extract || '').trim();
+          const url = safeHttpUrl(sum?.content_urls?.desktop?.page || `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/\s+/g, '_'))}`);
+          if (!extract) return null;
+          return {
+            kind: 'Wikipedia',
+            title: sum?.title || title,
+            text: `Wikipedia (${sum?.title || title}): ${extract.slice(0, 700)}`,
+            shortVerdict: extract.split(/\. /)[0].slice(0, 120),
+            bullets: extract.split(/(?<=\.)\s+/).filter(Boolean).slice(0, 3),
+            sources: url ? [{ title: `${sum?.title || title} — Wikipedia`, url, domain: 'en.wikipedia.org', kind: 'Wikipedia', retrievedAt: todayISO() }] : [],
+          };
+        },
+        gather: async (query) => {
+          const tv = await Evidence.fetchTVMaze(query);
+          let web = await Evidence.fetchTavily(query);
+          if (!web) web = await Evidence.fetchExa(query);
+          const wiki = (!web && !tv) ? await Evidence.fetchWikipedia(query) : null;
+
+          const blocks = [];
+          const sources = [];
+          const labels = [];
+          if (tv) { blocks.push(tv.text); sources.push(...tv.sources); labels.push('TVMaze'); }
+          if (web) { blocks.push(web.text); sources.push(...web.sources); labels.push(web.kind); }
+          if (wiki) { blocks.push(wiki.text); sources.push(...wiki.sources); labels.push('Wikipedia'); }
+
+          return {
+            tv,
+            web,
+            wiki,
+            contextText: blocks.join('\n\n'),
+            sources: normalizeSources(sources),
+            evidenceKind: labels.length ? labels.join(' + ') : '',
+          };
+        },
+      };
+
+      const LLM = {
         parseError: (raw) => {
           try {
-            const e = JSON.parse(raw)?.error || JSON.parse(raw);
+            const p = JSON.parse(raw);
+            const e = p?.error || p;
             return e?.status ? `${e.status}: ${e.message}` : (e?.message || raw);
-          } catch { return raw || 'No response body.'; }
+          } catch { return String(raw || 'No response body.').slice(0, 220); }
         },
         fallbackFollowUps: (query) => {
           const shortQ = String(query || '').replace(/[?!.]+$/g, '').trim().slice(0, 38) || 'this topic';
@@ -1406,132 +2221,370 @@
             `What is a common myth about ${shortQ}?`,
           ];
         },
-        callModels: async (apiKey, body) => {
-          let lastDetail = 'No Gemini models responded.';
-          let lastStatus = 0;
-          for (let i = 0; i < MODEL_CANDIDATES.length; i++) {
-            const model = MODEL_CANDIDATES[i];
-            const hasMore = i < MODEL_CANDIDATES.length - 1;
-            const ctrl = new AbortController();
-            const t = setTimeout(() => ctrl.abort(), 25000);
-            try {
-              const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                signal: ctrl.signal,
-                body: JSON.stringify(body),
-              });
-              clearTimeout(t);
-              const raw = await res.text();
-              if (!res.ok) {
-                lastStatus = res.status;
-                lastDetail = `${model} -> HTTP ${res.status}: ${Gemini.parseError(raw)}`;
-                if ((res.status === 404 || res.status === 429 || res.status === 503 || res.status >= 500) && hasMore) continue;
-                return { ok: false, status: res.status, detail: lastDetail };
+        buildLookupPrompt: (query, category, context, parentCard, evidence) => {
+          const today = todayISO();
+          const lines = [
+            `Today's date is ${today}. Treat events up through ${today} as current/past, NOT future.`,
+            'You are PocketHUD, a fast live podcast producer and fact-checker.',
+            'Return ONLY valid JSON (no markdown fences, no commentary) with keys:',
+            '  title (concise topic title),',
+            '  verdict (crisp 1-line answer or Fact Check label such as TRUE / MOSTLY TRUE / MISLEADING / FALSE / UNVERIFIED / direct answer),',
+            '  bullets (array of 3-4 short, punchy strings),',
+            '  expanded (1 short paragraph for More details),',
+            '  sourceLabel (short label of primary source),',
+            '  sourceUrl (best https URL from evidence if available, else ""),',
+            '  queryTerm (clean search term),',
+            '  imageSubject (canonical entity/character proper name ONLY, e.g. "Fern", "Satoru Gojo", "Eiffel Tower"; "" if no visual needed),',
+            '  imageSeries (anime/manga/show/game title ONLY if imageSubject is a fictional character, e.g. "Frieren: Beyond Journey\'s End", "Jujutsu Kaisen"; else ""),',
+            '  imageKind ("character" | "anime" | "general" | "none"),',
+            '  followUps (array of 2-3 short curiosity-driven follow-up questions).',
+            'IMAGE RULES: For any anime/manga/game/TV character appearance question, ALWAYS set imageKind to "character", put ONLY the character name in imageSubject, and put the series name in imageSeries. Never put poses/lighting/words like "bird", "photo", "portrait", or "anime" inside imageSubject.',
+            'FRESHNESS RULES: Prefer the Live Evidence below over training memory whenever present. If no live evidence is provided and the question asks about recent/ongoing events after March 2026, explicitly state in verdict/bullets that live verification is needed.',
+            `Category: ${category}`,
+            parentCard ? `Prior card: ${parentCard.title} — ${parentCard.verdict} — ${(parentCard.bullets || []).join(' | ')}` : (context ? `Recent conversation: ${context}` : ''),
+            evidence?.contextText ? `LIVE EVIDENCE (retrieved ${today}):\n${evidence.contextText}` : 'LIVE EVIDENCE: None provided.',
+            `Query: ${query}`,
+          ];
+          return lines.filter(Boolean).join('\n');
+        },
+        callGemini: async (prompt, { wantSearch = false, wantJson = false } = {}) => {
+          const apiKey = state.settings.apiKey;
+          if (!apiKey || !Providers.isAvailable('gemini')) return null;
+
+          const trySearch = wantSearch && Providers.isAvailable('gemini_search');
+          const attempts = trySearch ? [true, false] : [false];
+
+          for (const useSearch of attempts) {
+            for (let i = 0; i < MODEL_CANDIDATES.gemini.length; i++) {
+              const model = MODEL_CANDIDATES.gemini[i];
+              const hasMore = i < MODEL_CANDIDATES.gemini.length - 1;
+              const body = { contents: [{ parts: [{ text: prompt }] }] };
+              if (useSearch) {
+                body.tools = [{ google_search: {} }];
+              } else if (wantJson) {
+                body.generationConfig = { responseMimeType: 'application/json' };
               }
-              return { ok: true, raw, model };
-            } catch (err) {
-              clearTimeout(t);
-              lastDetail = `${model} -> ${err?.message || 'Request failed'}`;
-              if (hasMore) continue;
-              return { ok: false, status: lastStatus || 0, detail: lastDetail };
+              try {
+                const res = await fetchWithTimeout(
+                  `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+                  { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
+                  22000
+                );
+                const raw = await res.text();
+                if (!res.ok) {
+                  const errMsg = LLM.parseError(raw);
+                  if (useSearch && (res.status === 400 || res.status === 403 || res.status === 429 || /google_search|grounding|tool/i.test(errMsg))) {
+                    Providers.trip('gemini_search', res.status, errMsg, res);
+                    break; // Retry immediately without search tool
+                  }
+                  if ((res.status === 404 || res.status === 503) && hasMore) continue;
+                  Providers.trip('gemini', res.status, errMsg, res);
+                  return null;
+                }
+                const data = JSON.parse(raw);
+                const candidate = data?.candidates?.[0];
+                const text = (candidate?.content?.parts || []).map((p) => p.text || '').join('\n').trim();
+                if (!text) continue;
+                const chunks = candidate?.groundingMetadata?.groundingChunks || [];
+                const groundingSources = normalizeSources(chunks.map((ch) => ({
+                  title: ch?.web?.title || domainFromUrl(ch?.web?.uri || '') || 'Google Search',
+                  url: ch?.web?.uri || '',
+                  kind: 'Google Search',
+                  retrievedAt: todayISO(),
+                })));
+                Providers.recordSuccess('gemini');
+                if (useSearch) Providers.recordSuccess('gemini_search');
+                return {
+                  provider: 'Gemini',
+                  model,
+                  text,
+                  usedSearch: useSearch && groundingSources.length > 0,
+                  groundingSources,
+                  groundedChunkCount: chunks.length,
+                };
+              } catch (err) {
+                if (hasMore) continue;
+                Providers.trip('gemini', 0, err?.message || 'Network/timeout');
+                return null;
+              }
             }
           }
-          return { ok: false, status: lastStatus || 0, detail: lastDetail };
+          return null;
+        },
+        callOpenAICompat: async (providerId, endpoint, apiKey, models, prompt, extraHeaders = {}) => {
+          if (!apiKey || !Providers.isAvailable(providerId)) return null;
+          for (let i = 0; i < models.length; i++) {
+            const model = models[i];
+            const hasMore = i < models.length - 1;
+            try {
+              const res = await fetchWithTimeout(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}`, ...extraHeaders },
+                body: JSON.stringify({
+                  model,
+                  messages: [
+                    { role: 'system', content: `Today is ${todayISO()}. Respond concisely and follow the user's exact format.` },
+                    { role: 'user', content: prompt },
+                  ],
+                  temperature: 0.25,
+                }),
+              }, 22000);
+              const raw = await res.text();
+              if (!res.ok) {
+                const errMsg = LLM.parseError(raw);
+                if ((res.status === 404 || res.status === 503) && hasMore) continue;
+                Providers.trip(providerId, res.status, errMsg, res);
+                return null;
+              }
+              const data = JSON.parse(raw);
+              const text = String(data?.choices?.[0]?.message?.content || '').trim();
+              if (!text) continue;
+              Providers.recordSuccess(providerId);
+              return {
+                provider: Providers.label(providerId),
+                model: data?.model || model,
+                text,
+                usedSearch: false,
+                groundingSources: [],
+                groundedChunkCount: 0,
+              };
+            } catch (err) {
+              if (hasMore) continue;
+              Providers.trip(providerId, 0, err?.message || 'Network/CORS/timeout');
+              return null;
+            }
+          }
+          return null;
+        },
+        runChain: async (prompt, { wantSearch = false, wantJson = false } = {}) => {
+          const g = await LLM.callGemini(prompt, { wantSearch, wantJson });
+          if (g) return g;
+
+          const gr = await LLM.callOpenAICompat(
+            'groq',
+            'https://api.groq.com/openai/v1/chat/completions',
+            state.settings.groqApiKey,
+            MODEL_CANDIDATES.groq,
+            prompt
+          );
+          if (gr) return gr;
+
+          const cb = await LLM.callOpenAICompat(
+            'cerebras',
+            'https://api.cerebras.ai/v1/chat/completions',
+            state.settings.cerebrasApiKey,
+            MODEL_CANDIDATES.cerebras,
+            prompt
+          );
+          if (cb) return cb;
+
+          const or = await LLM.callOpenAICompat(
+            'openrouter',
+            'https://openrouter.ai/api/v1/chat/completions',
+            state.settings.openrouterApiKey,
+            MODEL_CANDIDATES.openrouter,
+            prompt,
+            { 'HTTP-Referer': location.origin || 'https://icywalrus.github.io', 'X-Title': 'PocketHUD' }
+          );
+          if (or) return or;
+
+          return null;
         },
         lookup: async (query, category, context, parentCard) => {
           const encoded = encodeURIComponent(query);
+          const googleSearchFallback = `https://www.google.com/search?q=${encoded}`;
           if (!navigator.onLine) {
-            return { isError: true, title: query.slice(0, 72), verdict: 'OFFLINE', bullets: ['Offline — reconnect for Gemini lookup.'], expanded: '', sourceLabel: 'Search', sourceUrl: `https://www.google.com/search?q=${encoded}`, queryTerm: query, imageUrl: '', followUps: [] };
-          }
-          const apiKey = (state.settings.apiKey || '').trim();
-          if (!apiKey) {
-            const wantsImg = Media.hasAppearanceIntent(query, category);
-            const imgQ = wantsImg ? Media.sanitizeSubject(Media.guessSubject(query)) : '';
-            const imgKind = wantsImg ? Media.guessKind(query) : 'none';
-            return {
-              isError: false,
-              title: query.slice(0, 72),
-              verdict: ({ verify: 'Fact Check', explain: 'Summary', visual: 'Media', lookup: 'Comparison' })[category] || 'Fallback',
-              bullets: [parentCard ? `Follow-up to: "${(parentCard.title || parentCard.query).slice(0, 52)}".` : 'Fallback mode (no Gemini API key).', 'Save a Gemini API key in Settings for live answers.'],
-              expanded: `Recent context: ${context || query}`,
-              sourceLabel: 'Search Results',
-              sourceUrl: `https://www.google.com/search?q=${encoded}`,
-              queryTerm: query,
-              imageQuery: imgQ,
-              imageKind: imgKind,
-              imageUrl: imgQ ? await Media.resolve(imgQ, imgKind, query) : '',
-              followUps: Gemini.fallbackFollowUps(query),
-            };
-          }
-
-          const prompt = [
-            'Return ONLY valid JSON with keys: title, verdict, bullets (3-4 short strings), expanded, sourceLabel, sourceUrl, queryTerm, imageQuery, imageKind ("general"|"anime"|"none"), followUps (array of 2-3 short, specific curiosity-driven follow-up questions the user might tap next).',
-            'For imageQuery, use ONLY the canonical entity/proper name (e.g., "Black-capped chickadee", "Eiffel Tower"). NEVER include poses, actions, lighting, or scene words (no perched, sitting, flying, bird, photo, portrait). Set imageQuery to "" for non-appearance questions.',
-            `Category: ${category}`,
-            parentCard ? `Prior card: ${parentCard.title} — ${parentCard.verdict} — ${(parentCard.bullets || []).join(' | ')}` : `Context: ${context}`,
-            `Query: ${query}`,
-          ].join('\n');
-
-          const call = await Gemini.callModels(apiKey, {
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { responseMimeType: 'application/json' },
-          });
-          if (!call.ok) {
-            UI.toast(`Gemini failed: ${call.detail}`, 'error');
             return {
               isError: true,
               title: query.slice(0, 72),
-              verdict: call.status ? `HTTP ${call.status}` : 'API Error',
-              bullets: [call.detail],
-              expanded: call.detail,
+              verdict: 'OFFLINE',
+              bullets: ['Offline — reconnect for live lookup.'],
+              expanded: '',
               sourceLabel: 'Search',
-              sourceUrl: `https://www.google.com/search?q=${encoded}`,
+              sourceUrl: googleSearchFallback,
+              sources: [],
               queryTerm: query,
               imageUrl: '',
+              imageSourceUrl: '',
               followUps: [],
+              provider: 'Offline',
+              model: '',
+              evidenceKind: 'None',
+              confidence: Confidence.score({ isError: true, query }),
             };
           }
-          try {
-            const txt = JSON.parse(call.raw)?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-            const parsed = JSON.parse((txt.match(/\{[\s\S]*\}/) || [txt])[0]);
-            const wantsImg = parsed.imageKind !== 'none' && Media.hasAppearanceIntent(query, category);
-            const imgQ = wantsImg ? Media.sanitizeSubject(parsed.imageQuery || '') : '';
-            const imgKind = wantsImg ? (['general', 'anime'].includes(parsed.imageKind) ? parsed.imageKind : Media.guessKind(query)) : 'none';
-            const followUps = Array.isArray(parsed.followUps)
-              ? parsed.followUps.map((f) => String(f || '').trim()).filter(Boolean).slice(0, 3)
-              : [];
+
+          // Gather zero-key & free search live evidence first
+          const evidence = await Evidence.gather(query);
+          const hasAnyLlmKey = Boolean(state.settings.apiKey || state.settings.groqApiKey || state.settings.cerebrasApiKey || state.settings.openrouterApiKey);
+          const wantGeminiSearch = !evidence.web; // Use Gemini Search grounding when Tavily/Exa didn't already run
+
+          let llmRes = null;
+          if (hasAnyLlmKey) {
+            const prompt = LLM.buildLookupPrompt(query, category, context, parentCard, evidence);
+            llmRes = await LLM.runChain(prompt, { wantSearch: wantGeminiSearch, wantJson: true });
+          }
+
+          if (llmRes) {
+            try {
+              const parsed = parseJsonObject(llmRes.text);
+              const llmSourceUrl = safeHttpUrl(parsed.sourceUrl);
+              const mergedSources = normalizeSources([
+                ...(evidence.sources || []),
+                ...(llmRes.groundingSources || []),
+                ...(llmSourceUrl ? [{ title: parsed.sourceLabel || 'Source', url: llmSourceUrl, kind: llmRes.usedSearch ? 'Google Search' : 'LLM Ref' }] : []),
+              ]);
+              const evParts = [];
+              if (evidence.tv) evParts.push('TVMaze');
+              if (evidence.web) evParts.push(evidence.web.kind);
+              if (llmRes.usedSearch) evParts.push('Google Search');
+              if (evidence.wiki) evParts.push('Wikipedia');
+              const evidenceKind = evParts.length ? evParts.join(' + ') : 'Model Memory';
+
+              const rawKind = ['character', 'anime', 'general', 'none'].includes(parsed.imageKind) ? parsed.imageKind : '';
+              const inferredKind = rawKind || Media.guessKind(query);
+              const wantsImg = inferredKind === 'character' || inferredKind === 'anime' || (inferredKind !== 'none' && Media.hasAppearanceIntent(query, category));
+              const imgSubject = wantsImg ? String(parsed.imageSubject || parsed.imageQuery || Media.guessSubject(query) || '').trim() : '';
+              const imgSeries = wantsImg ? String(parsed.imageSeries || '').trim() : '';
+
+              let mediaHit = { url: '', sourceUrl: '', via: '', matchedName: '' };
+              if (wantsImg && imgSubject) {
+                mediaHit = await Media.resolve(imgSubject, inferredKind === 'none' ? 'general' : inferredKind, query, imgSeries);
+              }
+              if (!mediaHit.url && evidence.tv?.imageUrl && (category === 'visual' || /\b(show|series|look like)\b/i.test(query))) {
+                mediaHit = { url: evidence.tv.imageUrl, sourceUrl: evidence.tv.sources?.[0]?.url || '', via: 'TVMaze', matchedName: evidence.tv.title };
+              }
+
+              const conf = Confidence.score({
+                isError: false,
+                sources: mergedSources,
+                evidenceKind,
+                query,
+                hasOfficialDb: Boolean(evidence.tv),
+                groundedChunkCount: llmRes.groundedChunkCount || 0,
+              });
+
+              const followUps = Array.isArray(parsed.followUps)
+                ? parsed.followUps.map((f) => String(f || '').trim()).filter(Boolean).slice(0, 3)
+                : LLM.fallbackFollowUps(query);
+
+              const primarySrc = mergedSources[0];
+              return {
+                isError: false,
+                title: String(parsed.title || query).trim(),
+                verdict: String(parsed.verdict || category.toUpperCase()).trim(),
+                bullets: Array.isArray(parsed.bullets) ? parsed.bullets.map(String).filter(Boolean).slice(0, 4) : [],
+                expanded: String(parsed.expanded || '').trim(),
+                sourceLabel: primarySrc?.title || parsed.sourceLabel || 'Google Search',
+                sourceUrl: primarySrc?.url || googleSearchFallback,
+                sources: mergedSources,
+                queryTerm: String(parsed.queryTerm || query).trim(),
+                imageQuery: imgSubject,
+                imageSubject: imgSubject,
+                imageSeries: imgSeries,
+                imageKind: inferredKind,
+                imageUrl: mediaHit.url || '',
+                imageSourceUrl: mediaHit.sourceUrl || '',
+                imageVia: mediaHit.via || '',
+                followUps,
+                provider: llmRes.provider,
+                model: llmRes.model,
+                evidenceKind,
+                confidence: conf,
+              };
+            } catch (err) {
+              UI.toast(`Response parse error (${llmRes.provider}): ${err.message}`, 'error');
+            }
+          }
+
+          // Zero-key / quota-exhausted evidence fallback card (TVMaze / Tavily / Exa / Wikipedia)
+          const guessKind = Media.guessKind(query);
+          const wantsImg = guessKind === 'character' || guessKind === 'anime' || Media.hasAppearanceIntent(query, category);
+          const imgSubj = wantsImg ? Media.guessSubject(query) : '';
+          const mediaHit = (wantsImg && imgSubj) ? await Media.resolve(imgSubj, guessKind, query) : { url: '', sourceUrl: '', via: '' };
+
+          if (evidence.tv || evidence.web || evidence.wiki) {
+            const evSources = evidence.sources || [];
+            const primary = evidence.tv || evidence.wiki;
+            const title = evidence.tv?.title || evidence.wiki?.title || query.slice(0, 72);
+            const verdict = evidence.tv?.shortVerdict
+              || (evidence.web?.answer ? String(evidence.web.answer).slice(0, 140) : '')
+              || evidence.wiki?.shortVerdict
+              || 'Live Search Results';
+            const bullets = evidence.tv?.bullets
+              || (evidence.web?.results ? evidence.web.results.slice(0, 3).map((r) => `${r.title || domainFromUrl(r.url)}: ${String(r.content || r.text || '').replace(/\s+/g, ' ').slice(0, 140)}`) : null)
+              || evidence.wiki?.bullets
+              || [];
+            const evKind = evidence.evidenceKind || 'Live Search';
             return {
               isError: false,
-              title: parsed.title || query,
-              verdict: parsed.verdict || category.toUpperCase(),
-              bullets: (parsed.bullets || []).slice(0, 4),
-              expanded: parsed.expanded || '',
-              sourceLabel: parsed.sourceLabel || 'Google Search',
-              sourceUrl: parsed.sourceUrl || `https://www.google.com/search?q=${encoded}`,
-              queryTerm: parsed.queryTerm || query,
-              imageQuery: imgQ,
-              imageKind: imgKind,
-              imageUrl: imgQ ? await Media.resolve(imgQ, imgKind, query) : '',
-              followUps,
+              title,
+              verdict,
+              bullets,
+              expanded: hasAnyLlmKey ? 'All configured AI providers hit limits or failed, so this card shows raw live evidence directly.' : 'No AI key saved — showing direct zero-key live evidence.',
+              sourceLabel: evSources[0]?.title || 'Source',
+              sourceUrl: evSources[0]?.url || googleSearchFallback,
+              sources: evSources,
+              queryTerm: query,
+              imageQuery: imgSubj,
+              imageSubject: imgSubj,
+              imageSeries: '',
+              imageKind: guessKind,
+              imageUrl: mediaHit.url || evidence.tv?.imageUrl || '',
+              imageSourceUrl: mediaHit.sourceUrl || '',
+              imageVia: mediaHit.via || (evidence.tv?.imageUrl ? 'TVMaze' : ''),
+              followUps: LLM.fallbackFollowUps(query),
+              provider: 'Evidence Only',
+              model: '',
+              evidenceKind: evKind,
+              confidence: Confidence.score({
+                isError: false,
+                sources: evSources,
+                evidenceKind: evKind,
+                query,
+                hasOfficialDb: Boolean(evidence.tv),
+              }),
             };
-          } catch (err) {
-            const msg = err?.message || 'Could not parse Gemini response';
-            UI.toast(`Gemini parse error: ${msg}`, 'error');
-            return { isError: true, title: query.slice(0, 72), verdict: 'Parse Error', bullets: [msg], expanded: msg, sourceLabel: 'Search', sourceUrl: `https://www.google.com/search?q=${encoded}`, queryTerm: query, imageUrl: '', followUps: [] };
           }
+
+          return {
+            isError: false,
+            title: query.slice(0, 72),
+            verdict: hasAnyLlmKey ? 'All AI providers unavailable or rate-limited' : 'Fallback mode (add a free API key in Settings)',
+            bullets: [
+              parentCard ? `Follow-up to: "${(parentCard.title || parentCard.query).slice(0, 52)}".` : (hasAnyLlmKey ? 'Check Settings → More Free APIs & Fallback Status to see cooldowns or add Groq/OpenRouter/Tavily.' : 'Add a free Gemini, Groq, or OpenRouter key in Settings for full AI answers.'),
+              'Direct Google Search link is attached below.',
+            ],
+            expanded: `Recent context: ${context || query}`,
+            sourceLabel: 'Search Results',
+            sourceUrl: googleSearchFallback,
+            sources: [],
+            queryTerm: query,
+            imageQuery: imgSubj,
+            imageSubject: imgSubj,
+            imageSeries: '',
+            imageKind: guessKind,
+            imageUrl: mediaHit.url || '',
+            imageSourceUrl: mediaHit.sourceUrl || '',
+            imageVia: mediaHit.via || '',
+            followUps: LLM.fallbackFollowUps(query),
+            provider: 'Fallback',
+            model: '',
+            evidenceKind: 'None',
+            confidence: Confidence.score({ isError: false, sources: [], evidenceKind: 'None', query }),
+          };
         },
-        isPreambleLine: (line) => /^(?:here(?:'s| is)\b|sure[,!:\s]|below is\b|summary of\b|active notes\b|show notes\b)/i.test(line) && /[:.]$/.test(line),
         summarize: async (lines, cards) => {
-          const apiKey = (state.settings.apiKey || '').trim();
+          const hasAnyLlmKey = Boolean(state.settings.apiKey || state.settings.groqApiKey || state.settings.cerebrasApiKey || state.settings.openrouterApiKey);
           const stamp = new Date().toISOString();
-          if (!apiKey) {
+          if (!hasAnyLlmKey) {
             return cards.slice(0, SHOW_NOTES_MAX_BULLETS).map((c) => ({
               topic: '',
               bullets: [`${c.title}: ${c.verdict || (c.bullets || []).join(' • ')}`],
             }));
           }
           const prompt = [
+            `Today's date is ${todayISO()}.`,
             `Distill ONLY the current active cards and follow-ups (${cards.length} cards, ${lines.length} transcript lines) into clean, note-taking bullets (at most ${SHOW_NOTES_MAX_BULLETS} bullets total).`,
             'Smart grouping & topic labeling rules:',
             '- Group related cards, follow-ups, and overlapping details into the same topic whenever they belong to the same subject or theme.',
@@ -1544,28 +2597,51 @@
             lines.length ? 'Transcript context:\n' + lines.slice(-30).map((l) => l.text).join('\n') : '',
           ].filter(Boolean).join('\n\n');
 
-          const call = await Gemini.callModels(apiKey, { contents: [{ parts: [{ text: prompt }] }] });
-          if (!call.ok) throw new Error(call.detail);
-          const txt = JSON.parse(call.raw)?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          const groups = RecapFormat.parseText(txt);
+          const llmRes = await LLM.runChain(prompt, { wantSearch: false, wantJson: false });
+          if (!llmRes) {
+            throw new Error('All configured AI providers hit limits or failed.');
+          }
+          const groups = RecapFormat.parseText(llmRes.text);
           if (groups.length) return groups;
           throw new Error('Empty summary returned.');
         },
       };
 
+      const verdictToneClass = (card) => {
+        if (card.isError) return 'bg-rose-500/15 border-rose-500/40 text-rose-500';
+        const v = normText(card.verdict || '');
+        if (/^(false|fake|myth|debunked|incorrect|pants on fire)\b/.test(v)) return 'verdict-box-false border';
+        if (/^(misleading|mixed|partly|half true|outdated|unverified|needs verification)\b/.test(v)) return 'verdict-box-warn border';
+        if (/^(mostly true|likely true)\b/.test(v)) return 'verdict-box-mostly border';
+        if (/^(true|verified|confirmed|accurate)\b/.test(v)) return 'verdict-box-true border';
+        return 'accent-soft border';
+      };
+
+      const shortModelLabel = (model) => String(model || '').replace(/^openai\//, '').replace(/^google\//, '').replace(/^meta-llama\//, '');
+
       const UI = {
         toastTimer: null,
-        toast: (msg, tone = 'info') => {
+        toastActionHandler: null,
+        toast: (msg, tone = 'info', action = null, durationMs = 6000) => {
           const banner = document.getElementById('toastBanner');
+          const actionBtn = document.getElementById('toastActionBtn');
           document.getElementById('toastText').textContent = msg;
           banner.className = 'rounded-2xl px-3.5 py-2 text-xs font-medium flex items-center justify-between gap-2 border ' + (
             tone === 'error' ? 'bg-rose-500/15 border-rose-500/40 text-rose-500'
               : tone === 'success' ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600'
               : 'hud-card accent-text'
           );
+          if (action && typeof action.onAction === 'function') {
+            UI.toastActionHandler = action.onAction;
+            actionBtn.textContent = action.label || 'Undo';
+            actionBtn.classList.remove('hidden');
+          } else {
+            UI.toastActionHandler = null;
+            actionBtn.classList.add('hidden');
+          }
           banner.classList.remove('hidden');
           clearTimeout(UI.toastTimer);
-          UI.toastTimer = setTimeout(() => banner.classList.add('hidden'), 6000);
+          UI.toastTimer = setTimeout(() => { banner.classList.add('hidden'); UI.toastActionHandler = null; }, durationMs);
         },
         setStatus: (kind, label) => {
           document.getElementById('statusText').textContent = label;
@@ -1587,6 +2663,44 @@
             <button type="button" data-accent-val="${escapeHtml(opt.id)}" class="accent-swatch active:scale-95 transition" style="background:${escapeHtml(opt.swatch)}" title="${escapeHtml(opt.label)}" aria-label="${escapeHtml(opt.label)}"></button>
           `).join('');
         },
+        renderProviderStatuses: () => {
+          const s = state.settings;
+          const keyMap = {
+            gemini: Boolean(s.apiKey),
+            gemini_search: Boolean(s.apiKey),
+            groq: Boolean(s.groqApiKey),
+            openrouter: Boolean(s.openrouterApiKey),
+            cerebras: Boolean(s.cerebrasApiKey),
+            tavily: Boolean(s.tavilyApiKey),
+            exa: Boolean(s.exaApiKey),
+          };
+          for (const id of ['groq', 'openrouter', 'cerebras', 'tavily', 'exa']) {
+            const el = document.getElementById(`status-${id}`);
+            if (!el) continue;
+            const st = Providers.formatStatus(id, keyMap[id]);
+            el.textContent = st.text;
+            el.className = 'text-[10px] font-mono font-semibold ' + (st.state === 'ready' ? 'text-emerald-500' : st.state === 'cooldown' ? 'text-amber-500' : st.state === 'blocked' ? 'text-rose-500' : 'hud-muted');
+          }
+          const healthList = document.getElementById('providerHealthList');
+          if (healthList) {
+            healthList.innerHTML = Providers.listIds().map((id) => {
+              const st = Providers.formatStatus(id, keyMap[id]);
+              return `<div class="flex items-center justify-between gap-2"><span class="inline-flex items-center gap-1.5 hud-text"><span class="provider-dot is-${st.state}"></span>${escapeHtml(Providers.label(id))}</span><span class="font-mono text-[10px] hud-muted">${escapeHtml(st.text)}</span></div>`;
+            }).join('');
+          }
+          const keyEl = document.getElementById('apiKeyStatus');
+          const gSt = Providers.formatStatus('gemini', Boolean(s.apiKey));
+          if (keyEl) {
+            if (!s.apiKey) {
+              const anyOther = s.groqApiKey || s.openrouterApiKey || s.cerebrasApiKey;
+              keyEl.textContent = anyOther ? 'Backup LLM active' : 'Zero-key live mode';
+              keyEl.className = 'text-xs font-semibold ' + (anyOther ? 'text-emerald-500' : 'hud-muted');
+            } else {
+              keyEl.textContent = gSt.state === 'ready' ? 'Gemini live' : `Gemini ${gSt.text}`;
+              keyEl.className = 'text-xs font-semibold ' + (gSt.state === 'ready' ? 'text-emerald-500' : gSt.state === 'cooldown' ? 'text-amber-500' : 'text-rose-500');
+            }
+          }
+        },
         applySettings: () => {
           const s = normalizeSettings(state.settings);
           state.settings = s;
@@ -1604,10 +2718,16 @@
           document.getElementById('hapticToggle').checked = Boolean(s.haptic);
           document.getElementById('wakeToggle').checked = Boolean(s.wakeLock);
           document.getElementById('geminiApiKeyInput').value = s.apiKey || '';
-          const keyEl = document.getElementById('apiKeyStatus');
-          keyEl.textContent = s.apiKey ? 'Gemini live' : 'Fallback mode';
-          keyEl.className = 'text-xs font-semibold ' + (s.apiKey ? 'text-emerald-500' : 'hud-muted');
-          document.getElementById('wakeBadgeBtn').classList.toggle('accent-text', Boolean(s.wakeLock));
+          document.getElementById('groqApiKeyInput').value = s.groqApiKey || '';
+          document.getElementById('openrouterApiKeyInput').value = s.openrouterApiKey || '';
+          document.getElementById('cerebrasApiKeyInput').value = s.cerebrasApiKey || '';
+          document.getElementById('tavilyApiKeyInput').value = s.tavilyApiKey || '';
+          document.getElementById('exaApiKeyInput').value = s.exaApiKey || '';
+          UI.renderProviderStatuses();
+          const wakeBtn = document.getElementById('wakeBadgeBtn');
+          wakeBtn.classList.toggle('accent-text', Boolean(s.wakeLock));
+          wakeBtn.classList.toggle('hud-muted', !s.wakeLock);
+          wakeBtn.setAttribute('aria-pressed', String(Boolean(s.wakeLock)));
           document.getElementById('customTrigList').innerHTML = (s.customTriggers || []).length
             ? s.customTriggers.map((t, i) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full accent-soft border text-xs font-semibold">${escapeHtml(t.phrase)}<button type="button" data-trig-idx="${i}" class="del-trig-btn hover:text-rose-500"><i class="fa-solid fa-xmark"></i></button></span>`).join('')
             : '<span class="text-xs hud-muted">None added.</span>';
@@ -1629,6 +2749,14 @@
               return `<article class="relative hud-card chain-card ${isLatest ? 'hero-card' : ''} rounded-3xl p-4 pr-12 space-y-2.5">${delBtn}<div class="flex items-center gap-2.5 text-sm hud-muted"><span class="hud-spinner"></span><span class="truncate">Searching: ${escapeHtml(card.query)}</span></div></article>`;
             }
 
+            const conf = card.confidence || Confidence.score({
+              isError: card.isError,
+              sources: card.sources || [],
+              evidenceKind: card.evidenceKind || 'Model Memory',
+              query: card.query || card.title,
+            });
+            const confClass = conf.tone === 'high' ? 'conf-high' : conf.tone === 'medium' ? 'conf-medium' : conf.tone === 'error' ? 'conf-error' : 'conf-low';
+
             if (!isExpanded) {
               return `
                 <article data-action="toggle-acc" data-id="${escapeHtml(card.id)}" class="card-action relative hud-card chain-card acc-collapsed ${card.isError ? 'border-rose-500/40' : ''} rounded-2xl space-y-1.5">
@@ -1641,16 +2769,33 @@
               `;
             }
 
-            const url = card.sourceUrl || `https://www.google.com/search?q=${encodeURIComponent(card.queryTerm || card.title)}`;
+            const cardSources = normalizeSources(card.sources);
+            const fallbackUrl = safeHttpUrl(card.sourceUrl) || `https://www.google.com/search?q=${encodeURIComponent(card.queryTerm || card.title)}`;
+            const primarySrcUrl = cardSources[0]?.url || fallbackUrl;
+            const primarySrcLabel = cardSources[0]?.domain || card.sourceLabel || 'Source';
+            const extraSourceChips = cardSources.slice(1, 3).map((s) => `
+              <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="card-source-link">
+                <i class="fa-solid fa-link text-[10px] opacity-75 shrink-0"></i>
+                <span class="truncate">${escapeHtml(s.domain || s.title)}</span>
+              </a>
+            `).join('');
+
+            const providerBits = [card.provider || 'Fallback'];
+            if (card.model) providerBits.push(shortModelLabel(card.model));
+            const evLabel = card.evidenceKind ? ` · ${card.evidenceKind}` : '';
+            const modelPill = `<span class="meta-pill truncate" title="${escapeHtml(providerBits.join(' ') + evLabel)}"><i class="fa-solid fa-microchip text-[9px] opacity-75 shrink-0"></i><span class="truncate">${escapeHtml(providerBits.join(' ') + evLabel)}</span></span>`;
+            const confPill = `<span class="meta-pill ${confClass}" title="${escapeHtml(conf.detail)}"><span>${conf.pct}% ${escapeHtml(conf.label)}</span>${conf.dateSensitive && conf.tone === 'low' ? '<span class="opacity-85">· Pre-cutoff risk</span>' : ''}</span>`;
+
             const rabbitChips = (card.followUps && card.followUps.length)
               ? `<div class="mt-3 flex flex-wrap gap-1.5">${card.followUps.map((q) => `<button type="button" data-action="rabbit-hole" data-id="${escapeHtml(card.id)}" data-query="${escapeHtml(q)}" class="card-action px-2.5 py-1.5 rounded-2xl accent-soft border text-[11px] font-bold text-left leading-snug active:scale-95 transition"><i class="fa-solid fa-sparkles mr-1 opacity-80"></i>${escapeHtml(q)}</button>`).join('')}</div>`
               : '';
+            const safeImgUrl = safeHttpUrl(card.imageUrl);
             const mediaBlock = card.retryingPhoto
               ? '<div class="mb-3 rounded-2xl border hud-border px-3 py-4 flex items-center gap-2 text-xs hud-muted"><span class="hud-spinner"></span><span>Retrying photo lookup…</span></div>'
-              : (card.imageUrl
-                ? `<button type="button" data-action="view-image" data-id="${escapeHtml(card.id)}" class="card-action block w-full mb-3 rounded-2xl border hud-border bg-slate-950/5 overflow-hidden"><img src="${escapeHtml(card.imageUrl)}" alt="${escapeHtml(card.imageQuery || card.title)}" loading="lazy" onerror="this.closest('button').remove()" class="w-full max-h-64 object-contain mx-auto" /></button>`
+              : (safeImgUrl
+                ? `<button type="button" data-action="view-image" data-id="${escapeHtml(card.id)}" class="card-action block w-full mb-3 rounded-2xl border hud-border bg-slate-950/5 overflow-hidden relative"><img src="${escapeHtml(safeImgUrl)}" alt="${escapeHtml(card.imageSubject || card.imageQuery || card.title)}" loading="lazy" onerror="this.closest('button').remove()" class="w-full max-h-64 object-contain mx-auto" />${card.imageVia ? `<span class="absolute bottom-1.5 right-1.5 text-[9px] font-bold px-2 py-0.5 rounded-full bg-slate-950/65 text-white">${escapeHtml(card.imageVia)}</span>` : ''}</button>`
                 : '');
-            const tldrBlock = `<div class="mb-3 rounded-2xl border px-4 py-2.5 ${card.isError ? 'bg-rose-500/15 border-rose-500/40 text-rose-500' : 'accent-soft border'}">
+            const tldrBlock = `<div class="mb-3 rounded-2xl border px-4 py-2.5 ${verdictToneClass(card)}">
               <div class="text-[10px] font-extrabold uppercase tracking-wider opacity-75 mb-0.5">TLDR</div>
               <div class="whitespace-normal break-words text-base sm:text-lg font-extrabold leading-snug">${escapeHtml(card.verdict || card.category)}</div>
             </div>`;
@@ -1661,7 +2806,7 @@
             return `
               <article class="relative hud-card chain-card ${isLatest ? 'hero-card' : ''} ${card.id === state.justReadyCardId ? 'card-pop-ready' : ''} ${card.isError ? 'border-rose-500/40' : ''} rounded-3xl p-4">
                 ${delBtn}
-                <div class="hud-surface border rounded-2xl px-3 py-2 mr-9 mb-3.5 space-y-1">
+                <div class="hud-surface border rounded-2xl px-3 py-2 mr-9 mb-3 space-y-1">
                   <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-1.5 min-w-0">
                       ${isLatest ? '<span class="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full badge-latest shrink-0">Last Triggered</span>' : ''}
@@ -1676,6 +2821,7 @@
                   ${card.parentCardId ? `<div class="text-[11px] font-semibold pastel-accent-text truncate">Chain #${escapeHtml(card.chainStep || 2)} • ${escapeHtml(card.parentTitle || '')}</div>` : ''}
                   <h3 class="text-xs font-medium hud-muted leading-snug">${escapeHtml(card.title)}</h3>
                 </div>
+                <div class="flex flex-wrap items-center gap-1.5 mb-2.5">${modelPill}${confPill}</div>
                 ${tldrBlock}
                 ${mediaBlock}
                 <ul class="card-bullets space-y-1 text-xs hud-muted leading-snug">${(card.bullets || []).map((b) => `<li class="flex items-start gap-2"><span class="card-bullet-dot ${card.isError ? 'is-error' : ''}"></span><span>${escapeHtml(b)}</span></li>`).join('')}</ul>
@@ -1712,12 +2858,13 @@
                       </button>
                     ` : ''}
                   </div>
-                  <div class="pt-0.5">
-                    <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="card-source-link">
+                  <div class="pt-0.5 flex flex-wrap gap-1.5">
+                    <a href="${escapeHtml(primarySrcUrl)}" target="_blank" rel="noopener noreferrer" class="card-source-link">
                       <i class="fa-solid fa-globe text-[11px] opacity-75 shrink-0"></i>
-                      <span class="truncate">${escapeHtml(card.sourceLabel || 'Source')}</span>
+                      <span class="truncate">${escapeHtml(primarySrcLabel)}</span>
                       <i class="fa-solid fa-arrow-up-right-from-square text-[10px] opacity-75 shrink-0"></i>
                     </a>
+                    ${extraSourceChips}
                   </div>
                 </div>
               </article>
@@ -1729,7 +2876,9 @@
           const cards = SessionView.activeCards();
           const recapGroups = RecapFormat.normalize(state.session.recap) || [];
           const recapCount = RecapFormat.countBullets(recapGroups);
-          document.getElementById('sessionMeta').textContent = `${lines.length} lines • ${cards.length} cards • ${recapCount}/${SHOW_NOTES_MAX_BULLETS} bullets`;
+          const citations = Citations.fromCards(cards);
+          document.getElementById('sessionMeta').textContent = `${lines.length} lines • ${cards.length} cards • ${recapCount}/${SHOW_NOTES_MAX_BULLETS} bullets • ${citations.length} citations`;
+
           const box = document.getElementById('showNotesBox');
           if (recapCount) {
             box.classList.remove('hidden');
@@ -1752,6 +2901,23 @@
             box.innerHTML = '';
           }
 
+          const cBox = document.getElementById('citationsBox');
+          if (citations.length) {
+            cBox.classList.remove('hidden');
+            cBox.innerHTML = `<div class="flex items-center justify-between gap-2 pb-1.5 border-b hud-border"><span class="text-[11px] font-extrabold uppercase tracking-wide pastel-accent-text">Citations (${citations.length})</span><span class="text-[10px] hud-muted">Included in exports</span></div><div class="space-y-1.5">${citations.map((s, idx) => `
+              <div class="citation-row">
+                <span class="citation-num">[${idx + 1}]</span>
+                <div class="min-w-0 flex-1">
+                  <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="font-semibold hud-text hover:underline break-words block">${escapeHtml(s.title)}</a>
+                  <span class="text-[10px] hud-muted font-mono">${escapeHtml(s.domain)}${s.kind ? ` • ${escapeHtml(s.kind)}` : ''}</span>
+                </div>
+              </div>
+            `).join('')}</div>`;
+          } else {
+            cBox.classList.add('hidden');
+            cBox.innerHTML = '';
+          }
+
           document.getElementById('transcriptCount').textContent = `${lines.length} ${lines.length === 1 ? 'line' : 'lines'}`;
           const tBox = document.getElementById('transcriptBox');
           if (lines.length) {
@@ -1768,15 +2934,22 @@
             ? list.map((s) => `<div class="hud-card rounded-3xl p-4 flex items-center justify-between gap-2"><div><div class="text-xs font-extrabold hud-text">${escapeHtml(s.dateStr)}</div><div class="text-xs hud-muted">${(s.transcript || []).length} lines • ${(s.cards || []).length} cards</div></div><div class="flex gap-1.5"><button type="button" data-load-sess="${escapeHtml(s.id)}" class="load-sess-btn px-3 py-1.5 rounded-xl accent-soft border text-xs font-bold">Open</button><button type="button" data-del-sess="${escapeHtml(s.id)}" class="del-sess-btn px-2.5 py-1.5 rounded-xl hud-surface border text-xs text-rose-500"><i class="fa-solid fa-trash"></i></button></div></div>`).join('')
             : '<div class="hud-card rounded-3xl p-6 text-center text-xs hud-muted">No saved sessions.</div>';
         },
-        renderAll: () => { UI.renderCards(); UI.renderNotes(); UI.renderHistory(); },
+        renderAll: () => { UI.renderCards(); UI.renderNotes(); UI.renderHistory(); UI.renderProviderStatuses(); },
       };
 
-      const exportNotesText = () => [
-        `PocketHUD v${VERSION} — ${state.session.dateStr}`,
-        '',
-        'SHOW NOTES',
-        ...RecapFormat.toPlainTextLines(state.session.recap),
-      ].join('\n');
+      const exportNotesText = () => {
+        const parts = [
+          `PocketHUD v${VERSION} — ${state.session.dateStr}`,
+          '',
+          'SHOW NOTES',
+          ...RecapFormat.toPlainTextLines(state.session.recap),
+        ];
+        const citations = Citations.fromCards(SessionView.activeCards());
+        if (citations.length) {
+          parts.push('', 'CITATIONS', ...Citations.toPlainTextLines(citations));
+        }
+        return parts.join('\n');
+      };
 
       const downloadFile = (name, content, mime) => {
         const blob = new Blob([content], { type: mime });
@@ -1791,30 +2964,35 @@
         if (!bypassCooldown) {
           state.lastTriggerAt = Date.now();
           const badge = document.getElementById('cooldownBadge');
-          const iv = setInterval(() => {
+          clearInterval(state.cooldownInterval);
+          const tick = () => {
             const rem = Math.ceil((state.settings.cooldown * 1000 - (Date.now() - state.lastTriggerAt)) / 1000);
             if (badge) { badge.textContent = rem + 's'; badge.classList.toggle('hidden', rem <= 0); }
-            if (rem <= 0) clearInterval(iv);
-          }, 250);
+            if (rem <= 0) { clearInterval(state.cooldownInterval); state.cooldownInterval = null; }
+          };
+          tick();
+          state.cooldownInterval = setInterval(tick, 250);
         }
         const id = makeId('card');
         const pending = {
           id, loading: true, isError: false, category, phrase, query, sourceLineId,
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          expandedOpen: false, edited: false, retryingPhoto: false, followUps: [],
+          expandedOpen: false, edited: false, retryingPhoto: false, followUps: [], sources: [],
           parentCardId: parentCard?.id || null,
           parentTitle: parentCard ? (parentCard.title || parentCard.query).slice(0, 52) : '',
           chainStep: parentCard ? (parentCard.chainStep || 1) + 1 : 1,
         };
         state.session.cards.unshift(pending);
+        hapticPulse([20]);
         SessionView.markRecapStale();
         SessionView.persist();
         UI.renderCards();
-        const ctx = SessionView.activeLines().slice(-4).map((l) => l.text).join(' ');
-        const res = await Gemini.lookup(query, category, ctx, parentCard);
+        const ctx = SessionView.activeLines().slice(-5).map((l) => l.text).join(' ');
+        const res = await LLM.lookup(query, category, ctx, parentCard);
         const idx = state.session.cards.findIndex((c) => c.id === id);
         if (idx !== -1) state.session.cards[idx] = { ...pending, loading: false, ...res };
         state.justReadyCardId = id;
+        hapticPulse([18, 30, 18]);
         setTimeout(() => { if (state.justReadyCardId === id) state.justReadyCardId = null; }, 450);
         SessionView.markRecapStale();
         SessionView.persist();
@@ -1881,11 +3059,20 @@
       };
 
       const applyWakeLock = async (enable) => {
-        if (!('wakeLock' in navigator)) return;
+        if (!('wakeLock' in navigator)) return false;
         try {
-          if (enable) wakeSentinel = await navigator.wakeLock.request('screen');
-          else if (wakeSentinel) { await wakeSentinel.release(); wakeSentinel = null; }
-        } catch {}
+          if (enable) {
+            if (!wakeSentinel || wakeSentinel.released) {
+              wakeSentinel = await navigator.wakeLock.request('screen');
+              wakeSentinel.addEventListener('release', () => { wakeSentinel = null; });
+            }
+            return true;
+          }
+          if (wakeSentinel) { await wakeSentinel.release(); wakeSentinel = null; }
+          return true;
+        } catch {
+          return false;
+        }
       };
 
       const attachEdgeScrollHandoff = (el) => {
@@ -1916,9 +3103,52 @@
         }, { passive: false });
       };
 
+      const closeTopModal = () => {
+        const ids = ['imageModal', 'editModal', 'followUpSheet', 'manualModal', 'settingsModal'];
+        for (const id of ids) {
+          const el = document.getElementById(id);
+          if (el && !el.classList.contains('hidden')) {
+            el.classList.add('hidden');
+            return true;
+          }
+        }
+        return false;
+      };
+
       const bindEvents = () => {
         attachEdgeScrollHandoff(document.getElementById('showNotesBox'));
         attachEdgeScrollHandoff(document.getElementById('transcriptBox'));
+
+        // Modal backdrop click & Escape close
+        document.querySelectorAll('.modal-backdrop').forEach((modal) => {
+          modal.addEventListener('click', (e) => {
+            if (e.target === modal) modal.classList.add('hidden');
+          });
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') closeTopModal();
+        });
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && state.settings.wakeLock) {
+            applyWakeLock(true);
+          }
+        });
+
+        // Header Keep Awake button
+        document.getElementById('wakeBadgeBtn').addEventListener('click', async () => {
+          state.settings.wakeLock = !state.settings.wakeLock;
+          saveSettings();
+          if (!('wakeLock' in navigator)) {
+            UI.toast('Keep Awake is not supported in this browser.', 'error');
+            return;
+          }
+          const ok = await applyWakeLock(state.settings.wakeLock);
+          if (state.settings.wakeLock) {
+            UI.toast(ok ? 'Screen will stay awake.' : 'Could not lock screen awake.', ok ? 'success' : 'error');
+          } else {
+            UI.toast('Keep Awake turned off.', 'info');
+          }
+        });
 
         document.getElementById('toggleMicBtn').addEventListener('click', async () => {
           if (state.listening) {
@@ -1969,9 +3199,18 @@
           if (tab === 'history') UI.renderHistory();
         }));
 
-        document.getElementById('toastCloseBtn').addEventListener('click', () => document.getElementById('toastBanner').classList.add('hidden'));
+        document.getElementById('toastCloseBtn').addEventListener('click', () => {
+          document.getElementById('toastBanner').classList.add('hidden');
+          UI.toastActionHandler = null;
+        });
+        document.getElementById('toastActionBtn').addEventListener('click', () => {
+          const fn = UI.toastActionHandler;
+          UI.toastActionHandler = null;
+          if (fn) fn();
+        });
 
         document.getElementById('cardFeed').addEventListener('click', async (e) => {
+          if (e.target.closest('a')) return;
           const btn = e.target.closest('.card-action');
           if (!btn) return;
           const { id, action } = btn.dataset;
@@ -1983,10 +3222,10 @@
             UI.renderCards();
           } else if (action === 'delete') SessionView.deleteCard(id);
           else if (action === 'expand') { card.expandedOpen = !card.expandedOpen; SessionView.persist(); UI.renderCards(); }
-          else if (action === 'view-image' && card.imageUrl) {
-            document.getElementById('imageModalImg').src = card.imageUrl;
-            document.getElementById('imageModalCaption').textContent = card.imageQuery || card.title;
-            document.getElementById('imageModalSource').href = card.imageUrl;
+          else if (action === 'view-image' && safeHttpUrl(card.imageUrl)) {
+            document.getElementById('imageModalImg').src = safeHttpUrl(card.imageUrl);
+            document.getElementById('imageModalCaption').textContent = `${card.imageSubject || card.imageQuery || card.title}${card.imageVia ? ` (${card.imageVia})` : ''}`;
+            document.getElementById('imageModalSource').href = safeHttpUrl(card.imageSourceUrl) || safeHttpUrl(card.imageUrl);
             document.getElementById('imageModal').classList.remove('hidden');
           } else if (action === 'edit') {
             state.activeEditCardId = id;
@@ -2006,29 +3245,53 @@
             if (idx === -1) return;
             const target = state.session.cards[idx];
             const parent = target.parentCardId ? state.session.cards.find((c) => c.id === target.parentCardId) || null : null;
-            const ctx = SessionView.activeLines().slice(-4).map((l) => l.text).join(' ');
+            const ctx = SessionView.activeLines().slice(-5).map((l) => l.text).join(' ');
             target.loading = true;
             target.isError = false;
             UI.renderCards();
-            const res = await Gemini.lookup(target.query || target.title, target.category || 'explain', ctx, parent);
+            const res = await LLM.lookup(target.query || target.title, target.category || 'explain', ctx, parent);
             state.session.cards[idx] = { ...target, loading: false, ...res };
             SessionView.markRecapStale();
             SessionView.persist();
             SessionView.syncHistory(false);
             UI.renderAll();
           } else if (action === 'retry-photo') {
-            const rawSubj = prompt('Retry photo lookup with subject/alias:', card.imageQuery || Media.sanitizeSubject(card.query) || card.title);
-            const subj = Media.sanitizeSubject(rawSubj);
-            if (!subj) return;
+            const currentHint = [card.imageSubject || card.imageQuery || '', card.imageSeries || ''].filter(Boolean).join(' | ');
+            const rawSubj = prompt('Retry photo lookup (use "Character | Series" for anime characters):', currentHint || card.title);
+            if (!rawSubj || !rawSubj.trim()) return;
+            const { subject, series } = Media.splitSubjectAndSeries(rawSubj);
+            const inferredKind = series || /\b(anime|manga|character)\b/i.test(`${card.query} ${rawSubj}`) ? 'character' : (card.imageKind && card.imageKind !== 'none' ? card.imageKind : 'general');
             card.retryingPhoto = true; UI.renderCards();
-            const url = await Media.resolve(subj, Media.guessKind(`${card.query} ${subj}`), card.query);
+            const hit = await Media.resolve(subject, inferredKind, card.query, series);
             card.retryingPhoto = false;
-            if (url) { card.imageUrl = url; card.imageQuery = subj; UI.toast('Updated card photo.', 'success'); }
-            SessionView.persist(); UI.renderCards();
+            if (hit.url) {
+              card.imageUrl = hit.url;
+              card.imageSourceUrl = hit.sourceUrl || '';
+              card.imageVia = hit.via || '';
+              card.imageSubject = subject;
+              card.imageQuery = subject;
+              card.imageSeries = series;
+              card.imageKind = inferredKind;
+              UI.toast(`Updated photo (${hit.via || 'web'}).`, 'success');
+            } else {
+              UI.toast('No matching image found. Try "Character | Series".', 'error');
+            }
+            SessionView.persist(); UI.renderAll();
           } else if (action === 'share') {
-            const txt = `${card.title}\n${card.verdict || ''}\n${(card.bullets || []).map((b) => '• ' + b).join('\n')}`;
-            if (navigator.share) navigator.share({ title: card.title, text: txt, url: card.sourceUrl }).catch(() => {});
-            else navigator.clipboard?.writeText(txt);
+            const srcs = normalizeSources(card.sources).slice(0, 3).map((s) => s.url).join('\n');
+            const txt = [
+              card.title,
+              card.verdict || '',
+              ...(card.bullets || []).map((b) => '• ' + b),
+              srcs ? `\nSources:\n${srcs}` : '',
+            ].filter(Boolean).join('\n');
+            if (navigator.share) {
+              navigator.share({ title: card.title, text: txt, url: safeHttpUrl(card.sourceUrl) || undefined }).catch(() => {});
+            } else if (navigator.clipboard?.writeText) {
+              navigator.clipboard.writeText(txt)
+                .then(() => UI.toast('Copied card to clipboard.', 'success'))
+                .catch(() => UI.toast('Could not copy to clipboard.', 'error'));
+            }
           }
         });
 
@@ -2041,10 +3304,13 @@
           document.getElementById('editModal').classList.add('hidden');
           const idx = state.session.cards.findIndex((c) => c.id === id);
           if (idx === -1) return;
-          state.session.cards[idx].loading = true; state.session.cards[idx].edited = true; state.session.cards[idx].query = val;
+          const target = state.session.cards[idx];
+          const parent = target.parentCardId ? state.session.cards.find((c) => c.id === target.parentCardId) || null : null;
+          const ctx = SessionView.activeLines().slice(-5).map((l) => l.text).join(' ');
+          target.loading = true; target.edited = true; target.query = val; target.isError = false;
           UI.renderCards();
-          const res = await Gemini.lookup(val, Triggers.detect(val)?.category || 'explain', '', null);
-          state.session.cards[idx] = { ...state.session.cards[idx], loading: false, ...res };
+          const res = await LLM.lookup(val, Triggers.detect(val)?.category || target.category || 'explain', ctx, parent);
+          state.session.cards[idx] = { ...target, loading: false, ...res };
           SessionView.markRecapStale();
           SessionView.persist(); SessionView.syncHistory(false); UI.renderAll();
         });
@@ -2059,19 +3325,27 @@
         document.querySelectorAll('.follow-preset').forEach((b) => b.addEventListener('click', () => sendFollowUp(b.dataset.preset)));
         document.getElementById('submitFollowUpBtn').addEventListener('click', () => sendFollowUp(document.getElementById('followUpInput').value));
 
-        document.getElementById('copyTranscriptBtn').addEventListener('click', () => navigator.clipboard?.writeText(exportNotesText()).then(() => UI.toast('Copied.', 'success')));
-        document.getElementById('exportTranscriptBtn').addEventListener('click', () => downloadFile(`${state.session.id}.txt`, exportNotesText(), 'text/plain;charset=utf-8'));
+        document.getElementById('copyTranscriptBtn').addEventListener('click', () => {
+          navigator.clipboard?.writeText(exportNotesText())
+            .then(() => UI.toast('Copied show notes & citations.', 'success'))
+            .catch(() => UI.toast('Could not copy notes.', 'error'));
+        });
+        document.getElementById('exportTranscriptBtn').addEventListener('click', () => downloadFile(`${state.session.id}-notes.txt`, exportNotesText(), 'text/plain;charset=utf-8'));
 
         document.getElementById('recapBtn').addEventListener('click', async () => {
           const lines = SessionView.activeLines();
           const cards = SessionView.activeCards();
-          if (!lines.length && !cards.length) { state.session.recap = null; state.session.recapUpdatedAt = ''; state.session.recapStale = false; SessionView.persist(); UI.renderNotes(); return UI.toast('No active notes to summarize.', 'error'); }
+          if (!lines.length && !cards.length) {
+            state.session.recap = null; state.session.recapUpdatedAt = ''; state.session.recapStale = false;
+            SessionView.persist(); UI.renderNotes();
+            return UI.toast('No active notes to summarize.', 'error');
+          }
           const btn = document.getElementById('recapBtn'); btn.disabled = true; btn.textContent = 'Generating...';
           try {
-            state.session.recap = await Gemini.summarize(lines, cards);
+            state.session.recap = await LLM.summarize(lines, cards);
             state.session.recapUpdatedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             state.session.recapStale = false;
-            SessionView.persist(); SessionView.syncHistory(false); UI.renderNotes();
+            SessionView.persist(); SessionView.syncHistory(false); UI.renderAll();
             const count = RecapFormat.countBullets(state.session.recap);
             UI.toast(`Show notes updated (${count} grouped bullets).`, 'success');
           } catch (err) { UI.toast(`Show Notes error: ${err.message}`, 'error'); }
@@ -2099,7 +3373,10 @@
         });
 
         const manualModal = document.getElementById('manualModal');
-        document.getElementById('openAskBtn').addEventListener('click', () => manualModal.classList.remove('hidden'));
+        document.getElementById('openAskBtn').addEventListener('click', () => {
+          manualModal.classList.remove('hidden');
+          requestAnimationFrame(() => document.getElementById('manualInput')?.focus());
+        });
         ['closeManualBtn', 'cancelManualBtn'].forEach((id) => document.getElementById(id).addEventListener('click', () => manualModal.classList.add('hidden')));
         document.getElementById('submitManualBtn').addEventListener('click', () => {
           const inp = document.getElementById('manualInput');
@@ -2122,7 +3399,33 @@
           UI.applySettings();
           UI.renderCards();
         };
-        document.getElementById('saveApiKeyBtn').addEventListener('click', () => { state.settings.apiKey = document.getElementById('geminiApiKeyInput').value.trim(); saveSettings(); UI.toast('Saved API key.', 'success'); });
+
+        const saveKeys = (notifyMsg = 'Saved API keys.') => {
+          const prev = { ...state.settings };
+          state.settings.apiKey = document.getElementById('geminiApiKeyInput').value.trim();
+          state.settings.groqApiKey = document.getElementById('groqApiKeyInput').value.trim();
+          state.settings.openrouterApiKey = document.getElementById('openrouterApiKeyInput').value.trim();
+          state.settings.cerebrasApiKey = document.getElementById('cerebrasApiKeyInput').value.trim();
+          state.settings.tavilyApiKey = document.getElementById('tavilyApiKeyInput').value.trim();
+          state.settings.exaApiKey = document.getElementById('exaApiKeyInput').value.trim();
+          // Clear circuit breaker when a key changes so the new key gets tried immediately
+          if (state.settings.apiKey !== prev.apiKey) { Providers.clear('gemini'); Providers.clear('gemini_search'); }
+          if (state.settings.groqApiKey !== prev.groqApiKey) Providers.clear('groq');
+          if (state.settings.openrouterApiKey !== prev.openrouterApiKey) Providers.clear('openrouter');
+          if (state.settings.cerebrasApiKey !== prev.cerebrasApiKey) Providers.clear('cerebras');
+          if (state.settings.tavilyApiKey !== prev.tavilyApiKey) Providers.clear('tavily');
+          if (state.settings.exaApiKey !== prev.exaApiKey) Providers.clear('exa');
+          saveSettings();
+          UI.toast(notifyMsg, 'success');
+        };
+        document.getElementById('saveApiKeyBtn').addEventListener('click', () => saveKeys('Saved API key.'));
+        document.getElementById('saveAllKeysBtn').addEventListener('click', () => saveKeys('Saved all API keys.'));
+        document.getElementById('resetBreakersBtn').addEventListener('click', () => {
+          Providers.clear();
+          UI.renderProviderStatuses();
+          UI.toast('Reset all provider cooldowns.', 'success');
+        });
+
         document.querySelectorAll('.theme-swatch').forEach((b) => b.addEventListener('click', () => { state.settings.theme = b.dataset.themeVal; saveSettings(); }));
         document.getElementById('accentSwatches').addEventListener('click', (e) => {
           const btn = e.target.closest('.accent-swatch');
@@ -2132,7 +3435,7 @@
         });
         document.querySelectorAll('.font-opt').forEach((b) => b.addEventListener('click', () => { state.settings.fontSize = b.dataset.fontVal; saveSettings(); }));
         document.getElementById('cooldownSlider').addEventListener('input', (e) => { state.settings.cooldown = Number(e.target.value) || 6; document.getElementById('cooldownValLabel').textContent = state.settings.cooldown + 's'; Storage.writeJSON(STORAGE_KEYS.settings, state.settings); });
-        document.getElementById('hapticToggle').addEventListener('change', (e) => { state.settings.haptic = e.target.checked; saveSettings(); });
+        document.getElementById('hapticToggle').addEventListener('change', (e) => { state.settings.haptic = e.target.checked; saveSettings(); if (e.target.checked) hapticPulse([25]); });
         document.getElementById('wakeToggle').addEventListener('change', async (e) => { state.settings.wakeLock = e.target.checked; saveSettings(); await applyWakeLock(state.settings.wakeLock); });
         document.getElementById('addCustomTrigBtn').addEventListener('click', () => {
           const phrase = document.getElementById('customTrigInput').value.trim().toLowerCase();
@@ -2146,10 +3449,25 @@
           state.settings.customTriggers.splice(Number(btn.dataset.trigIdx), 1); saveSettings();
         });
 
-        document.getElementById('exportJsonBtn').addEventListener('click', () => downloadFile(`pockethud-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ app: 'PocketHUD', schemaVersion: 1, appVersion: VERSION, exportedAt: new Date().toISOString(), data: { settings: { ...normalizeSettings(state.settings), apiKey: '' }, history: state.history, session: { ...state.session, cards: SessionView.activeCards() } } }, null, 2), 'application/json'));
+        document.getElementById('exportJsonBtn').addEventListener('click', () => downloadFile(
+          `pockethud-backup-${todayISO()}.json`,
+          JSON.stringify({
+            app: 'PocketHUD', schemaVersion: 2, appVersion: VERSION, exportedAt: new Date().toISOString(),
+            data: { settings: stripApiKeys(state.settings), history: state.history, session: { ...state.session, cards: SessionView.activeCards() } },
+          }, null, 2),
+          'application/json'
+        ));
         document.getElementById('exportMarkdownBtn').addEventListener('click', () => {
-          const md = ['# PocketHUD Backup', '', ...RecapFormat.toMarkdownLines(state.session.recap), '', ...SessionView.activeCards().flatMap((c) => [`### ${c.title}`, `**${c.verdict || ''}**`, ...(c.bullets || []).map((b) => `- ${b}`), ''])].join('\n');
-          downloadFile(`pockethud-backup-${new Date().toISOString().slice(0, 10)}.md`, md, 'text/markdown');
+          const citations = Citations.fromCards(SessionView.activeCards());
+          const mdParts = [
+            `# PocketHUD Show Notes — ${state.session.dateStr}`,
+            '',
+            ...RecapFormat.toMarkdownLines(state.session.recap),
+          ];
+          if (citations.length) {
+            mdParts.push('', '## Citations', ...Citations.toMarkdownLines(citations));
+          }
+          downloadFile(`pockethud-notes-${todayISO()}.md`, mdParts.join('\n'), 'text/markdown');
         });
         document.getElementById('importJsonInput').addEventListener('change', async (e) => {
           const file = e.target.files[0]; e.target.value = '';
@@ -2157,27 +3475,43 @@
           try {
             const parsed = JSON.parse(await file.text());
             if (parsed.app !== 'PocketHUD' || !parsed.data) throw new Error('Invalid backup.');
-            state.settings = normalizeSettings({ ...parsed.data.settings, apiKey: state.settings.apiKey || '' });
-            state.history = parsed.data.history || [];
+            const keepKeys = {
+              apiKey: state.settings.apiKey || '',
+              groqApiKey: state.settings.groqApiKey || '',
+              openrouterApiKey: state.settings.openrouterApiKey || '',
+              cerebrasApiKey: state.settings.cerebrasApiKey || '',
+              tavilyApiKey: state.settings.tavilyApiKey || '',
+              exaApiKey: state.settings.exaApiKey || '',
+            };
+            state.settings = normalizeSettings({ ...parsed.data.settings, ...keepKeys });
+            state.history = Array.isArray(parsed.data.history) ? parsed.data.history : [];
             state.session = normalizeSession(parsed.data.session);
             state.expandedAccordionIds.clear();
             Storage.writeJSON(STORAGE_KEYS.settings, state.settings);
             Storage.writeJSON(STORAGE_KEYS.history, state.history);
             SessionView.persist(); UI.applySettings(); UI.renderAll();
-            UI.toast('Backup restored.', 'success');
+            UI.toast('Backup restored (local API keys kept).', 'success');
           } catch (err) { UI.toast(`Import failed: ${err.message}`, 'error'); }
         });
 
         document.getElementById('runDiagnosticsBtn').addEventListener('click', async () => {
           const est = navigator.storage?.estimate ? await navigator.storage.estimate().catch(() => null) : null;
+          const s = state.settings;
+          const keyMap = {
+            gemini: Boolean(s.apiKey), gemini_search: Boolean(s.apiKey), groq: Boolean(s.groqApiKey),
+            openrouter: Boolean(s.openrouterApiKey), cerebras: Boolean(s.cerebrasApiKey),
+            tavily: Boolean(s.tavilyApiKey), exa: Boolean(s.exaApiKey),
+          };
+          const provLines = Providers.listIds().map((id) => `  ${Providers.label(id)}: ${Providers.formatStatus(id, keyMap[id]).text}`);
           document.getElementById('diagnosticsOutput').textContent = [
-            `App: PocketHUD ${VERSION}`,
-            `Models: ${MODEL_CANDIDATES.join(' -> ')}`,
-            `Online: ${navigator.onLine ? 'Yes' : 'No'}`,
-            `Secure context: ${window.isSecureContext ? 'Yes' : 'No'}`,
-            `Speech API: ${(window.SpeechRecognition || window.webkitSpeechRecognition) ? 'Available' : 'Unavailable'}`,
+            `App: PocketHUD ${VERSION} (date: ${todayISO()})`,
+            `Online: ${navigator.onLine ? 'Yes' : 'No'} | Secure: ${window.isSecureContext ? 'Yes' : 'No'}`,
+            `Speech API: ${(window.SpeechRecognition || window.webkitSpeechRecognition) ? 'Available' : 'Unavailable'} | WakeLock: ${'wakeLock' in navigator ? 'Yes' : 'No'} | Vibrate: ${'vibrate' in navigator ? 'Yes' : 'No'}`,
             `IndexedDB: ${'indexedDB' in window ? 'Supported' : 'Unsupported'}`,
             est ? `Storage: ${Math.round((est.usage || 0) / 1024)} KB / ${Math.round((est.quota || 0) / 1024 / 1024)} MB` : '',
+            'Providers:',
+            ...provLines,
+            'Zero-key sources: TVMaze, Wikipedia, AniList (Page.characters), Jikan v4',
           ].filter(Boolean).join('\n');
         });
 
@@ -2185,6 +3519,7 @@
           SessionView.clearUndoTimers();
           state.expandedAccordionIds.clear();
           await Storage.clearAll();
+          Providers.clear();
           state.settings = defaultSettings(); state.history = []; state.session = createEmptySession();
           UI.applySettings(); UI.renderAll(); UI.toast('Cleared local data.');
         });
@@ -2192,14 +3527,24 @@
 
       const init = async () => {
         for (const key of Object.values(STORAGE_KEYS)) {
-          if (localStorage.getItem(key) !== null) Storage.mirrorIDB(key, JSON.parse(localStorage.getItem(key))).catch(() => {});
-          else {
-            const rec = await Storage.readIDB(key).catch(() => undefined);
-            if (rec !== undefined) localStorage.setItem(key, JSON.stringify(rec));
+          try {
+            const raw = localStorage.getItem(key);
+            if (raw !== null) {
+              const parsed = JSON.parse(raw);
+              Storage.mirrorIDB(key, parsed).catch(() => {});
+            } else {
+              const rec = await Storage.readIDB(key).catch(() => undefined);
+              if (rec !== undefined) localStorage.setItem(key, JSON.stringify(rec));
+            }
+          } catch {
+            // Ignore corrupted localStorage entry so app still initializes cleanly
+            try { localStorage.removeItem(key); } catch {}
           }
         }
+        Providers.reload();
         state.settings = normalizeSettings(Storage.readJSON(STORAGE_KEYS.settings, null));
         state.history = Storage.readJSON(STORAGE_KEYS.history, []);
+        if (!Array.isArray(state.history)) state.history = [];
         state.session = normalizeSession(Storage.readJSON(STORAGE_KEYS.session, null));
         UI.renderAccentSwatches();
         bindEvents();
@@ -2213,6 +3558,7 @@
         }
         const last = SessionView.activeLines().at(-1);
         if (last) document.getElementById('transcriptTicker').innerHTML = Triggers.highlight(last.text);
+        if (state.settings.wakeLock) applyWakeLock(true);
       };
 
       return { init };
